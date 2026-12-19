@@ -3,9 +3,13 @@ package com.dchebakov.fiskcompanions;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
 
+import com.dchebakov.fiskcompanions.debug.AirTests;
 import com.dchebakov.fiskcompanions.debug.CommandSelfTest;
 import com.dchebakov.fiskcompanions.debug.Gallery;
 import com.dchebakov.fiskcompanions.debug.SelfTest;
+import com.dchebakov.fiskcompanions.debug.SettingsTest;
+import com.dchebakov.fiskcompanions.debug.SpeedShowcase;
+import com.dchebakov.fiskcompanions.debug.WebTests;
 import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
 import com.dchebakov.fiskcompanions.entity.OwnerHits;
 import com.dchebakov.fiskcompanions.item.ItemHeroConfigurator;
@@ -66,6 +70,14 @@ public class CommonProxy {
             MinecraftServer server = MinecraftServer.getServer();
             if (server.isDedicatedServer()) {
                 SelfTest.start(server, true);
+            } else if (AirTests.ENABLED) {
+                AirTests.start(server); // air combat + flight speed checks, then exits
+            } else if (SettingsTest.ENABLED) {
+                SettingsTest.start(server); // Settings tab range/health check, then exits
+            } else if (WebTests.ENABLED) {
+                WebTests.start(server); // web swinging / zip scenarios, then exits
+            } else if (SpeedShowcase.ENABLED) {
+                SpeedShowcase.start(server); // filmable speedster scene, then exits
             } else {
                 Gallery.start(server, () -> {
                     if (Gallery.DIM_ONLY) {

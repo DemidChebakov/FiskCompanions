@@ -19,6 +19,7 @@ public class SpeedController {
 
     private static final double FULL_SPEED_DIST = 12.0D;
     private static final double SPEED_DIST = 4.0D;
+    private static final double FLIGHT_FULL_SPEED_DIST = 12.0D, FLIGHT_SPEED_DIST = 6.0D;
 
     private final EntityFiskHero hero;
 
@@ -38,13 +39,24 @@ public class SpeedController {
     public void update() {
         int max = maxLevel();
         Entity goal = goal();
-        if (max <= 0 || goal == null
-            || hero.getFlight()
-                .isFlying()) {
+        if (max <= 0 || goal == null) {
             set(false, 0);
             return;
         }
         double dist = hero.getDistanceToEntity(goal);
+        if (hero.getFlight()
+            .isFlying()) {
+            // A player flying in a suit with super speed can keep it on: some suits fly faster at higher levels (sind's
+            // Mark 40 "Shotgun" has a flight entry per level). Only for distance, never in a close fight.
+            if (dist > FLIGHT_FULL_SPEED_DIST) {
+                set(true, max);
+            } else if (dist > FLIGHT_SPEED_DIST) {
+                set(true, Math.max(1, max / 2));
+            } else {
+                set(false, 0);
+            }
+            return;
+        }
         if (dist > FULL_SPEED_DIST) {
             set(true, max);
         } else if (dist > SPEED_DIST) {

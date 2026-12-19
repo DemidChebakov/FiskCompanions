@@ -115,6 +115,54 @@ public class ClientSelfTestLauncher {
         }
     }
 
+    private int settingsTicks = -1;
+
+    /** {@link SettingsTest}: changes the four value rows through the real Settings tab, with screenshots. */
+    private void driveSettingsTest(Minecraft mc) {
+        if (SettingsTest.takeSpawnRequest()) {
+            FiskCompanions.proxy.openSpawner();
+            settingsTicks = 100;
+            return;
+        }
+        if (SettingsTest.takeGuiRequest()) {
+            FiskCompanions.proxy.openSpawner();
+            settingsTicks = 0;
+            return;
+        }
+        if (settingsTicks < 0 || !(mc.currentScreen instanceof GuiHeroSpawner)) {
+            return;
+        }
+        GuiHeroSpawner gui = (GuiHeroSpawner) mc.currentScreen;
+        ++settingsTicks;
+        if (settingsTicks == 3) {
+            gui.showTab(GuiHeroSpawner.TAB_SETTINGS);
+        } else if (settingsTicks == 8) {
+            shot(mc, "fc-settings-before.png");
+            gui.changeValueForTest(0, 4); // hero range 32 -> 48
+            gui.changeValueForTest(1, -4); // villain range 32 -> 16
+            gui.changeValueForTest(2, 6); // hero health 40 -> 100
+            gui.changeValueForTest(3, -2); // villain health 40 -> 20
+        } else if (settingsTicks == 20) {
+            shot(mc, "fc-settings-after.png");
+        } else if (settingsTicks == 22) {
+            mc.displayGuiScreen(null);
+            settingsTicks = -1;
+        } else if (settingsTicks == 103) {
+            gui.showTab(GuiHeroSpawner.TAB_SPAWN);
+            String hero = gui.randomForTest(Alignment.HERO);
+            String villain = gui.randomForTest(Alignment.VILLAIN);
+            SettingsTest.randomLabels = net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(hero) + "|"
+                + net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(villain);
+        } else if (settingsTicks == 108) {
+            shot(mc, "fc-spawn-tab-gear.png");
+            gui.openSpawnOptionsForTest(SettingsTest.GEAR_HEALTH);
+        } else if (settingsTicks == 115) {
+            shot(mc, "fc-spawn-options.png");
+            gui.spawnForTest(SettingsTest.GEAR_HERO, Alignment.VILLAIN);
+            settingsTicks = -1;
+        }
+    }
+
     private int jumpTicks;
 
     /** The flight probe's "owner jumping" situation: the real client player hops, as a person playing would. */
@@ -156,6 +204,7 @@ public class ClientSelfTestLauncher {
         if (event.phase == TickEvent.Phase.END && mc.theWorld != null) {
             driveGuiTest(mc);
             driveSpawnerTest(mc);
+            driveSettingsTest(mc);
             driveJumps(mc);
         }
         if (launched || event.phase != TickEvent.Phase.END || !(mc.currentScreen instanceof GuiMainMenu)) {

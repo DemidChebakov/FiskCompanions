@@ -73,7 +73,10 @@ public class AIMeleeAttack extends EntityAIBase {
             --attackTimer;
         }
         if (!hero.getFlight()
-            .isFlying() && --repathTimer <= 0) {
+            .isFlying()
+            && !hero.getWeb()
+                .isActive()
+            && --repathTimer <= 0) {
             repathTimer = 4 + hero.getRNG()
                 .nextInt(7);
             if (!hero.getNavigator()

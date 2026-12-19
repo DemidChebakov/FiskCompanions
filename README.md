@@ -92,10 +92,14 @@ In singleplayer or Creative it removes every character; on a server it removes y
 
    The choice is used when you spawn, and it's saved with the character when you add it to a squad.
 5. **Hero / Villain**: which side the character is on.
-6. **Bind to me**: Heroes you spawn belong to you (they follow and protect you).
-7. **- Count +**: how many to spawn at once (1-10).
-8. **Random hero**: picks a random suit.
-9. **Spawn**: the characters appear in front of you.
+6. **- Count +**: how many to spawn at once (1-10).
+7. **Random hero / Random villain**: picks a random suit. The label follows the Hero / Villain button.
+8. **Spawn**: the characters appear in front of you.
+9. **Gear** (the square button next to Spawn): spawn options. Hover it to see the current choices.
+   - **Bind to me**: heroes you spawn belong to you (they follow and protect you). Villains are never bound.
+   - **Health of the next spawn**: **- / +** set a max health (10-400 HP, Shift = 5 steps) for the characters you
+     spawn with the Spawn button. They keep it even if the world's health setting changes later. **Use world
+     health** goes back to the Settings tab value for that side.
 10. **< Squad >**: the arrows choose which squad **Add to squad** puts the selected suit (with its side) into.
     If that character is already in the squad, a warning appears: **Add** (add it again), **Remove** (take the
     existing one out) or **x** (do nothing).
@@ -115,13 +119,21 @@ In singleplayer or Creative it removes every character; on a server it removes y
 - Squads are saved on your computer (`config/fiskcompanions-squads.json`), so they work in every world. Members from
   a heropack you don't have installed are shown greyed out and skipped.
 
-#### Settings tab: friendly fire
+#### Settings tab: friendly fire, detection range, health
 ![Settings tab](docs/images/spawner-settings.png)
 
 | Setting | OFF (default) | ON |
 |---|---|---|
 | **Characters fight back against players** | You can hit your heroes, but they never turn on you | A character you hit fights you for 30 seconds |
 | **Friendly fire between characters** | Stray hits between characters on the same side (a missed web, a blast) do nothing | They hurt each other and fight back |
+
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| **Hero / Villain detection range** | 32 blocks | 8–96 | How far heroes (or villains) notice enemies and pick a target. Bosses are still noticed from further away |
+| **Hero / Villain max health** | 40 HP (20 hearts) | 10–400 | Max health of every hero (or villain) in the world. A wounded character keeps the same share of its health |
+
+Click **-** / **+** to change a value, or Shift-click for 5 steps at once. Characters already in the world update
+straight away.
 
 The settings are saved with the world. In singleplayer you can always change them; on a server only operators can.
 
@@ -182,8 +194,15 @@ They don't take off just because you jump, and they turn smoothly instead of sna
 near their target on the ground. Under a low ceiling (Nether caves, tunnels) they walk instead of flying into the
 rock.
 
-Each suit flies at **its own speed**, taken from the suit's flight settings. The Atom is slow, Iron Man and Martian
-Manhunter are fast, and the Anti-Monitor is very fast. Flying far away is faster than flying close (like sprinting).
+**Air fights.** When two flying characters fight, they stay low (within about 10 blocks of the ground) and make attack
+runs: dive in, trade blows for a moment, break away to one side while firing their ranged powers, then come round
+again. Against a walking enemy they come down and fight on the ground.
+
+Each suit flies at **its own speed**, as fast as a player in the same suit: cruising and boost speeds come from the
+suit's flight settings. The Atom is slow, Iron Man and Martian Manhunter are fast, and the Anti-Monitor is very fast.
+Far away they boost at full speed; close in they slow down. Suits whose flight gets faster with the super-speed level
+(for example Mark 40 "Shotgun" from Sind's Iron Man pack) raise their speed level when they fall behind, so they keep
+up with you even at full boost.
 
 ![Flying heroes](docs/images/flight.png)
 
@@ -205,7 +224,7 @@ arrives in about half a second, while a normal hero needs more than two seconds.
 ### Weapons and gadgets
 | Character | What they use |
 |---|---|
-| Spider-Man (every version) | Web shooters: sticky, impact, ricochet and rapid webs |
+| Spider-Man (every version) | Web shooters: sticky, impact, ricochet and rapid webs. Swings between buildings to follow you or chase a target, zips into enemies and zips up to you on a roof |
 | Batman | Batarangs, smoke pellets, freeze grenades |
 | Deadpool | Desert Eagles at range (dual), katana up close |
 | Captain America | Throws his shield at targets (it flies back to him), blocks with it, and uses it as a melee weapon |
@@ -231,7 +250,7 @@ Found a bug? [Open an issue](https://github.com/DemidChebakov/FiskCompanions/iss
 the game log.
 
 ## Known limitations
-- Some powers aren't used yet: telekinesis, tentacles, teleport, spells, earthquake, lightning, web-swinging/web-zip.
+- Some powers aren't used yet: telekinesis, tentacles, teleport, spells, earthquake, lightning.
 - Transformations a heropack triggers **only** with its own scripted key (not Fisk's standard transformation) can't run
   on a mob. The character then stays in its untransformed look.
 - Ground smash damages and knocks back but doesn't break blocks.

@@ -22,8 +22,11 @@ import com.fiskmods.heroes.client.animation.GLProxy;
 import com.fiskmods.heroes.client.model.ModelHelper;
 import com.fiskmods.heroes.client.render.item.weapon.RenderItemCapsShield;
 import com.fiskmods.heroes.common.data.var.Vars;
+import com.fiskmods.heroes.common.entity.projectile.EntityWebRope;
 import com.fiskmods.heroes.common.item.weapon.ItemCapsShield;
 import com.fiskmods.heroes.util.SHClientUtils;
+import com.fiskmods.heroes.util.SHRenderHelper;
+import com.fiskmods.heroes.util.Vectors;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -108,7 +111,32 @@ public class RenderFiskHero extends RenderBiped {
         super.rotateCorpse(entity, ageInTicks, rotationYaw, partialTicks);
         Vec3 motion = SHClientUtils.getMotion(entity);
         ModelHelper.rotateGliding(entity, motion, GLProxy.RENDER, partialTicks);
+        rotateWebSwing(entity, motion, partialTicks);
         ModelHelper.applyRotations(entity, motion, GLProxy.RENDER, partialTicks);
+    }
+
+    /**
+     * As Fisk's player renderer does: while hanging from a swing rope, lean the body toward the rope's end. Fisk's rope
+     * renderer places the rope's hand end with the same rotation, so without it the rope misses the hand.
+     */
+    private static void rotateWebSwing(EntityLivingBase entity, Vec3 motion, float partialTicks) {
+        int ropeId = Vars.WEB_ROPE_ID.get(entity);
+        if (ropeId <= -1) {
+            return;
+        }
+        float timer = SHClientUtils.getWebSwingTimer(entity);
+        Entity rope = timer > 0.0F ? entity.worldObj.getEntityByID(ropeId) : null;
+        if (!(rope instanceof EntityWebRope)) {
+            return;
+        }
+        double dx = SHRenderHelper.interpolate(rope.posX, rope.prevPosX)
+            - SHRenderHelper.interpolate(entity.posX, entity.prevPosX);
+        double dy = SHRenderHelper.interpolate(rope.posY, rope.prevPosY) + rope.height / 2.0F
+            - SHRenderHelper.interpolate(entity.posY, entity.prevPosY)
+            - Vectors.getOffset(entity);
+        double dz = SHRenderHelper.interpolate(rope.posZ, rope.prevPosZ)
+            - SHRenderHelper.interpolate(entity.posZ, entity.prevPosZ);
+        ModelHelper.rotateWebSwing(entity, motion, GLProxy.RENDER, dx, dy, dz, timer, partialTicks);
     }
 
     /** The body under the suit, unless the character's base skin is set to None (see-through). */

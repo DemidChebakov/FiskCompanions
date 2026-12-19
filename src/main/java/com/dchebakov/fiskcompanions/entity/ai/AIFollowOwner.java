@@ -76,12 +76,16 @@ public class AIFollowOwner extends EntityAIBase {
         }
         repathTimer = 10;
         if (hero.getFlight()
-            .isFlying()) {
-            return; // flight controller steers
+            .isFlying()
+            || hero.getWeb()
+                .isActive()) {
+            return; // flight / web controller steers
         }
         if (!hero.getNavigator()
             .tryMoveToEntityLiving(owner, speed)
             && hero.getDistanceSqToEntity(owner) >= TELEPORT_DIST * TELEPORT_DIST
+            && !hero.getWeb()
+                .prefersWebTravel()
             && (!hero.getFlight()
                 .canFly() || hero.getFlight()
                     .wasObstructed())) {

@@ -9,13 +9,17 @@ import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 
-/** Server → client: the world's friendly-fire rules and whether this player may change them (for the Settings tab). */
+/** Server → client: the world's rules and whether this player may change them (for the Settings tab). */
 public class PacketSettingsSync implements IMessage {
 
     /** Last values received; read by the spawner GUI. */
     public static volatile boolean clientFightBackPlayers, clientAllyFriendlyFire, clientCanEdit;
+    public static volatile int clientHeroRange = CompanionSettings.DEFAULT_RANGE,
+        clientVillainRange = CompanionSettings.DEFAULT_RANGE, clientHeroHealth = CompanionSettings.DEFAULT_HEALTH,
+        clientVillainHealth = CompanionSettings.DEFAULT_HEALTH;
 
     private boolean fightBackPlayers, allyFriendlyFire, canEdit;
+    private int heroRange, villainRange, heroHealth, villainHealth;
 
     public PacketSettingsSync() {}
 
@@ -25,6 +29,10 @@ public class PacketSettingsSync implements IMessage {
         p.fightBackPlayers = s.fightBackPlayers;
         p.allyFriendlyFire = s.allyFriendlyFire;
         p.canEdit = PacketUpdateSettings.canEdit(player);
+        p.heroRange = s.heroRange;
+        p.villainRange = s.villainRange;
+        p.heroHealth = s.heroHealth;
+        p.villainHealth = s.villainHealth;
         return p;
     }
 
@@ -33,6 +41,10 @@ public class PacketSettingsSync implements IMessage {
         fightBackPlayers = buf.readBoolean();
         allyFriendlyFire = buf.readBoolean();
         canEdit = buf.readBoolean();
+        heroRange = buf.readShort();
+        villainRange = buf.readShort();
+        heroHealth = buf.readShort();
+        villainHealth = buf.readShort();
     }
 
     @Override
@@ -40,6 +52,10 @@ public class PacketSettingsSync implements IMessage {
         buf.writeBoolean(fightBackPlayers);
         buf.writeBoolean(allyFriendlyFire);
         buf.writeBoolean(canEdit);
+        buf.writeShort(heroRange);
+        buf.writeShort(villainRange);
+        buf.writeShort(heroHealth);
+        buf.writeShort(villainHealth);
     }
 
     public static class Handler implements IMessageHandler<PacketSettingsSync, IMessage> {
@@ -49,6 +65,10 @@ public class PacketSettingsSync implements IMessage {
             clientFightBackPlayers = msg.fightBackPlayers;
             clientAllyFriendlyFire = msg.allyFriendlyFire;
             clientCanEdit = msg.canEdit;
+            clientHeroRange = msg.heroRange;
+            clientVillainRange = msg.villainRange;
+            clientHeroHealth = msg.heroHealth;
+            clientVillainHealth = msg.villainHealth;
             return null;
         }
     }

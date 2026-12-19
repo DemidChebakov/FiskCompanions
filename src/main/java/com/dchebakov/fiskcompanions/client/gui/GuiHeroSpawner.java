@@ -21,6 +21,7 @@ import com.dchebakov.fiskcompanions.network.PacketRemoveAll;
 import com.dchebakov.fiskcompanions.network.PacketSettingsSync;
 import com.dchebakov.fiskcompanions.network.PacketSpawnHeroes;
 import com.dchebakov.fiskcompanions.network.PacketUpdateSettings;
+import com.dchebakov.fiskcompanions.world.CompanionSettings;
 import com.dchebakov.fiskcompanions.world.Spawning;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 
@@ -55,6 +56,15 @@ public class GuiHeroSpawner extends GuiScreen {
     private static final int STATUS_TICKS = 60;
     private static final int BTN_NEW = 20, BTN_DELETE = 21, BTN_REMOVE = 22, BTN_SWITCH = 23, BTN_SPAWN_SQUAD = 24;
     private static final int BTN_FIGHT_BACK = 30, BTN_FRIENDLY_FIRE = 31;
+    /** Settings value rows: hero range, villain range, hero health, villain health; each has a - and a + button. */
+    private static final int BTN_VALUE_LESS = 32, BTN_VALUE_MORE = 36;
+    private static final int ROWS = 4;
+    /** Spawn tab gear button and its options popup (Bind to me, per-spawn health). */
+    private static final int BTN_GEAR = 40, BTN_POP_BIND = 41, BTN_POP_HP_LESS = 42, BTN_POP_HP_MORE = 43,
+        BTN_POP_DEFAULT = 44, BTN_POP_DONE = 45;
+    private static final int POP_W = 196, POP_H = 132;
+    private static final String[] ROW_LABELS = { "gui.fiskcompanions.hero_range", "gui.fiskcompanions.villain_range",
+        "gui.fiskcompanions.hero_health", "gui.fiskcompanions.villain_health" };
 
     // State that survives reopening the menu during a session.
     private static int tab = TAB_SPAWN;
@@ -62,6 +72,8 @@ public class GuiHeroSpawner extends GuiScreen {
     private static Alignment side = Alignment.HERO;
     private static boolean bind = true;
     private static int count = 1;
+    /** Max health for the next Spawn, or 0 to follow the world setting for the side. */
+    private static int spawnHealth;
     private static int selectedSquad;
     private static BaseSkin skin = BaseSkin.PLAYER;
 
@@ -72,7 +84,10 @@ public class GuiHeroSpawner extends GuiScreen {
     private final List<GuiButton> spawnButtons = new ArrayList<>();
     private final List<GuiButton> squadButtons = new ArrayList<>();
     private final List<GuiButton> settingsButtons = new ArrayList<>();
-    private GuiButton sideButton, bindButton, fightBackButton, friendlyFireButton;
+    private final List<GuiButton> popupButtons = new ArrayList<>();
+    private GuiButton sideButton, bindButton, randomButton, gearButton, fightBackButton, friendlyFireButton;
+    private boolean popupOpen;
+    private int popX, popY;
     private int left, top, contentTop;
     private int selectedMember = -1;
     private int squadScroll, memberScroll;
@@ -94,6 +109,7 @@ public class GuiHeroSpawner extends GuiScreen {
         spawnButtons.clear();
         squadButtons.clear();
         settingsButtons.clear();
+        popupButtons.clear();
 
         String[] tabs = { "gui.fiskcompanions.tab.spawn", "gui.fiskcompanions.tab.squads",
             "gui.fiskcompanions.tab.settings" };
@@ -119,29 +135,42 @@ public class GuiHeroSpawner extends GuiScreen {
         int cx = left + 288;
         int cw = W - 288;
         spawnButtons.add(sideButton = new SizedButton(BTN_SIDE, cx, contentTop, cw, 18, ""));
-        spawnButtons.add(bindButton = new SizedButton(BTN_BIND, cx, contentTop + 21, cw, 18, ""));
-        spawnButtons.add(new SizedButton(BTN_LESS, cx, contentTop + 42, 20, 18, "-"));
-        spawnButtons.add(new SizedButton(BTN_MORE, cx + cw - 20, contentTop + 42, 20, 18, "+"));
-        spawnButtons.add(new SizedButton(BTN_RANDOM, cx, contentTop + 63, cw, 18, tr("gui.fiskcompanions.random")));
-        spawnButtons.add(new SizedButton(BTN_SPAWN, cx, contentTop + 90, cw, 20, tr("gui.fiskcompanions.spawn")));
+        spawnButtons.add(new SizedButton(BTN_LESS, cx, contentTop + 21, 20, 18, "-"));
+        spawnButtons.add(new SizedButton(BTN_MORE, cx + cw - 20, contentTop + 21, 20, 18, "+"));
+        spawnButtons.add(randomButton = new SizedButton(BTN_RANDOM, cx, contentTop + 42, cw, 18, ""));
+        // [Spawn] [gear]: the gear opens the spawn options (Bind to me, health)
+        spawnButtons.add(new SizedButton(BTN_SPAWN, cx, contentTop + 66, cw - 22, 20, tr("gui.fiskcompanions.spawn")));
+        spawnButtons.add(gearButton = new SizedButton(BTN_GEAR, cx + cw - 20, contentTop + 66, 20, 20, ""));
         // "< Squad >": which squad Add to squad goes to
-        spawnButtons.add(new SizedButton(BTN_SQUAD_PREV, cx, contentTop + 114, 18, 18, "<"));
-        spawnButtons.add(new SizedButton(BTN_SQUAD_NEXT, cx + cw - 18, contentTop + 114, 18, 18, ">"));
+        spawnButtons.add(new SizedButton(BTN_SQUAD_PREV, cx, contentTop + 93, 18, 18, "<"));
+        spawnButtons.add(new SizedButton(BTN_SQUAD_NEXT, cx + cw - 18, contentTop + 93, 18, 18, ">"));
         spawnButtons.add(
-            addButton = new SizedButton(BTN_ADD, cx, contentTop + 135, cw, 18, tr("gui.fiskcompanions.add_to_squad")));
+            addButton = new SizedButton(BTN_ADD, cx, contentTop + 114, cw, 18, tr("gui.fiskcompanions.add_to_squad")));
         // Duplicate warning answers: [Add] [Remove] [x], replacing Add to squad while the warning is shown.
         int half = (cw - 18 - 4) / 2;
         spawnButtons
-            .add(new SizedButton(BTN_DUP_ADD, cx, contentTop + 135, half, 18, tr("gui.fiskcompanions.dup_add")));
+            .add(new SizedButton(BTN_DUP_ADD, cx, contentTop + 114, half, 18, tr("gui.fiskcompanions.dup_add")));
         spawnButtons.add(
             new SizedButton(
                 BTN_DUP_REMOVE,
                 cx + half + 2,
-                contentTop + 135,
+                contentTop + 114,
                 half,
                 18,
                 tr("gui.fiskcompanions.dup_remove")));
-        spawnButtons.add(new SizedButton(BTN_DUP_CANCEL, cx + cw - 18, contentTop + 135, 18, 18, "x"));
+        spawnButtons.add(new SizedButton(BTN_DUP_CANCEL, cx + cw - 18, contentTop + 114, 18, 18, "x"));
+
+        // Spawn options popup, over the hero list
+        popX = left + 86;
+        popY = contentTop + 16;
+        int pw = POP_W - 16;
+        popupButtons.add(bindButton = new SizedButton(BTN_POP_BIND, popX + 8, popY + 20, pw, 18, ""));
+        popupButtons.add(new SizedButton(BTN_POP_HP_LESS, popX + 8, popY + 56, 20, 18, "-"));
+        popupButtons.add(new SizedButton(BTN_POP_HP_MORE, popX + POP_W - 28, popY + 56, 20, 18, "+"));
+        popupButtons.add(
+            new SizedButton(BTN_POP_DEFAULT, popX + 8, popY + 77, pw, 18, tr("gui.fiskcompanions.use_world_health")));
+        popupButtons
+            .add(new SizedButton(BTN_POP_DONE, popX + (POP_W - 60) / 2, popY + POP_H - 22, 60, 16, tr("gui.done")));
 
         // Squads tab: squad list | members
         squadName = new GuiTextField(fontRendererObj, left, contentTop + 138, 130, 12);
@@ -157,13 +186,19 @@ public class GuiHeroSpawner extends GuiScreen {
         squadButtons.add(new SizedButton(BTN_SPAWN_SQUAD, mx, contentTop + 138, 268, 20, ""));
 
         // Settings tab
-        settingsButtons.add(fightBackButton = new SizedButton(BTN_FIGHT_BACK, left + 52, contentTop + 6, 300, 20, ""));
+        settingsButtons.add(fightBackButton = new SizedButton(BTN_FIGHT_BACK, left + 52, contentTop, 300, 18, ""));
         settingsButtons
-            .add(friendlyFireButton = new SizedButton(BTN_FRIENDLY_FIRE, left + 52, contentTop + 66, 300, 20, ""));
+            .add(friendlyFireButton = new SizedButton(BTN_FRIENDLY_FIRE, left + 52, contentTop + 44, 300, 18, ""));
+        for (int row = 0; row < ROWS; ++row) {
+            int y = rowY(row);
+            settingsButtons.add(new SizedButton(BTN_VALUE_LESS + row, left + 212, y, 20, 16, "-"));
+            settingsButtons.add(new SizedButton(BTN_VALUE_MORE + row, left + 342, y, 20, 16, "+"));
+        }
 
         buttonList.addAll(spawnButtons);
         buttonList.addAll(squadButtons);
         buttonList.addAll(settingsButtons);
+        buttonList.addAll(popupButtons);
         selectSquad(selectedSquad);
         refresh();
     }
@@ -197,7 +232,9 @@ public class GuiHeroSpawner extends GuiScreen {
 
     /** Shows the active tab's controls and updates button labels. */
     private void refresh() {
-        for (GuiButton b : spawnButtons) b.visible = tab == TAB_SPAWN;
+        if (tab != TAB_SPAWN) popupOpen = false;
+        for (GuiButton b : spawnButtons) b.visible = tab == TAB_SPAWN && !popupOpen;
+        for (GuiButton b : popupButtons) b.visible = popupOpen;
         for (GuiButton b : squadButtons) b.visible = tab == TAB_SQUADS;
         for (GuiButton b : settingsButtons) b.visible = tab == TAB_SETTINGS;
         for (int i = 0; i < 3; ++i) {
@@ -206,6 +243,20 @@ public class GuiHeroSpawner extends GuiScreen {
         sideButton.displayString = side.color + tr(side.translationKey());
         bindButton.displayString = tr(bind ? "gui.fiskcompanions.bind_on" : "gui.fiskcompanions.bind_off");
         bindButton.enabled = side == Alignment.HERO;
+        if (side != Alignment.HERO) {
+            bindButton.displayString = tr("gui.fiskcompanions.bind_villain");
+        }
+        randomButton.displayString = tr(
+            side == Alignment.HERO ? "gui.fiskcompanions.random" : "gui.fiskcompanions.random_villain");
+        for (GuiButton b : popupButtons) {
+            if (b.id == BTN_POP_DEFAULT) {
+                b.enabled = spawnHealth > 0;
+            } else if (b.id == BTN_POP_HP_LESS) {
+                b.enabled = shownSpawnHealth() > CompanionSettings.MIN_HEALTH;
+            } else if (b.id == BTN_POP_HP_MORE) {
+                b.enabled = shownSpawnHealth() < CompanionSettings.MAX_HEALTH;
+            }
+        }
         Squads.Squad squad = currentSquad();
         for (GuiButton b : squadButtons) {
             if (b.id == BTN_SPAWN_SQUAD) {
@@ -238,6 +289,11 @@ public class GuiHeroSpawner extends GuiScreen {
             PacketSettingsSync.clientAllyFriendlyFire ? "gui.fiskcompanions.friendly_fire_on"
                 : "gui.fiskcompanions.friendly_fire_off");
         fightBackButton.enabled = friendlyFireButton.enabled = canEdit;
+        for (GuiButton b : settingsButtons) {
+            if (b.id >= BTN_VALUE_LESS && b.id < BTN_VALUE_MORE + ROWS) {
+                b.enabled = canEdit;
+            }
+        }
     }
 
     @Override
@@ -256,7 +312,22 @@ public class GuiHeroSpawner extends GuiScreen {
                 side = side.opposite();
                 break;
             case BTN_BIND:
+            case BTN_POP_BIND:
                 bind = !bind;
+                break;
+            case BTN_GEAR:
+                popupOpen = true;
+                duplicateKey = null;
+                break;
+            case BTN_POP_DONE:
+                popupOpen = false;
+                break;
+            case BTN_POP_HP_LESS:
+            case BTN_POP_HP_MORE:
+                changeSpawnHealth((button.id == BTN_POP_HP_MORE ? 1 : -1) * (isShiftKeyDown() ? 5 : 1));
+                break;
+            case BTN_POP_DEFAULT:
+                spawnHealth = 0;
                 break;
             case BTN_LESS:
                 count = Math.max(1, count - 1);
@@ -368,6 +439,15 @@ public class GuiHeroSpawner extends GuiScreen {
                 PacketSettingsSync.clientAllyFriendlyFire = !PacketSettingsSync.clientAllyFriendlyFire;
                 sendSettings();
                 break;
+            default:
+                if (button.id >= BTN_VALUE_LESS && button.id < BTN_VALUE_MORE + ROWS) {
+                    boolean more = button.id >= BTN_VALUE_MORE;
+                    int row = button.id - (more ? BTN_VALUE_MORE : BTN_VALUE_LESS);
+                    int steps = (more ? 1 : -1) * (isShiftKeyDown() ? 5 : 1);
+                    changeValue(row, steps);
+                    sendSettings();
+                }
+                break;
         }
         refresh();
     }
@@ -397,7 +477,62 @@ public class GuiHeroSpawner extends GuiScreen {
         CommonProxy.network.sendToServer(
             new PacketUpdateSettings(
                 PacketSettingsSync.clientFightBackPlayers,
-                PacketSettingsSync.clientAllyFriendlyFire));
+                PacketSettingsSync.clientAllyFriendlyFire,
+                PacketSettingsSync.clientHeroRange,
+                PacketSettingsSync.clientVillainRange,
+                PacketSettingsSync.clientHeroHealth,
+                PacketSettingsSync.clientVillainHealth));
+    }
+
+    private int rowY(int row) {
+        return contentTop + 104 + row * 20 + (row >= 2 ? 2 : 0);
+    }
+
+    private static int value(int row) {
+        switch (row) {
+            case 0:
+                return PacketSettingsSync.clientHeroRange;
+            case 1:
+                return PacketSettingsSync.clientVillainRange;
+            case 2:
+                return PacketSettingsSync.clientHeroHealth;
+            default:
+                return PacketSettingsSync.clientVillainHealth;
+        }
+    }
+
+    /** Steps a value row, clamped to the allowed range (the server clamps again). */
+    private static void changeValue(int row, int steps) {
+        if (row < 2) {
+            int v = CompanionSettings.clampRange(value(row) + steps * CompanionSettings.RANGE_STEP);
+            if (row == 0) PacketSettingsSync.clientHeroRange = v;
+            else PacketSettingsSync.clientVillainRange = v;
+        } else {
+            int v = CompanionSettings.clampHealth(value(row) + steps * CompanionSettings.HEALTH_STEP);
+            if (row == 2) PacketSettingsSync.clientHeroHealth = v;
+            else PacketSettingsSync.clientVillainHealth = v;
+        }
+    }
+
+    /** World max health for the side being spawned. */
+    private static int worldHealth() {
+        return side == Alignment.HERO ? PacketSettingsSync.clientHeroHealth : PacketSettingsSync.clientVillainHealth;
+    }
+
+    /** Health the next Spawn will give: the gear menu's value, else the world setting. */
+    private static int shownSpawnHealth() {
+        return spawnHealth > 0 ? spawnHealth : worldHealth();
+    }
+
+    /** Steps the gear menu's health; the first step starts from the world value. */
+    private static void changeSpawnHealth(int steps) {
+        spawnHealth = CompanionSettings.clampHealth(shownSpawnHealth() + steps * CompanionSettings.HEALTH_STEP);
+    }
+
+    /** Test hook: what the Settings tab shows and changes. */
+    public void changeValueForTest(int row, int steps) {
+        changeValue(row, steps);
+        sendSettings();
     }
 
     private void pickRandom() {
@@ -427,7 +562,7 @@ public class GuiHeroSpawner extends GuiScreen {
         for (int i = 0; i < count; ++i) {
             entries.add(new Spawning.Entry(list.selectedKey, side, skin));
         }
-        CommonProxy.network.sendToServer(new PacketSpawnHeroes(entries, bind));
+        CommonProxy.network.sendToServer(new PacketSpawnHeroes(entries, bind, spawnHealth));
         mc.displayGuiScreen(null);
     }
 
@@ -466,6 +601,31 @@ public class GuiHeroSpawner extends GuiScreen {
         addToSquad(currentSquad(), heroKey);
         refresh();
         return duplicateKey != null;
+    }
+
+    /** Opens the gear popup and sets its health, as clicking + / - would; 0 = Use world health. */
+    public void openSpawnOptionsForTest(int health) {
+        showTab(TAB_SPAWN);
+        actionPerformed(gearButton);
+        spawnHealth = health > 0 ? CompanionSettings.clampHealth(health) : 0;
+        refresh();
+    }
+
+    /** Selects a hero and presses Spawn (count 1), as a player would. */
+    public void spawnForTest(String heroKey, Alignment newSide) {
+        actionPerformed(buttonById(BTN_POP_DONE));
+        side = newSide;
+        count = 1;
+        select(heroKey);
+        spawnSelected();
+    }
+
+    /** Presses the Random button with the given side and returns the label it showed. */
+    public String randomForTest(Alignment newSide) {
+        side = newSide;
+        refresh();
+        actionPerformed(randomButton);
+        return randomButton.displayString;
     }
 
     /** Answers the duplicate warning with the close (x) button. */
@@ -512,6 +672,13 @@ public class GuiHeroSpawner extends GuiScreen {
 
     @Override
     protected void keyTyped(char c, int key) {
+        if (popupOpen) {
+            if (key == Keyboard.KEY_ESCAPE) {
+                popupOpen = false;
+                refresh();
+            }
+            return;
+        }
         if (tab == TAB_SPAWN && search.textboxKeyTyped(c, key)) {
             list.setFilter(search.getText());
         } else if (tab == TAB_SQUADS && squadName.textboxKeyTyped(c, key)) {
@@ -531,6 +698,9 @@ public class GuiHeroSpawner extends GuiScreen {
     @Override
     protected void mouseClicked(int x, int y, int button) {
         super.mouseClicked(x, y, button);
+        if (popupOpen) {
+            return;
+        }
         if (tab == TAB_SPAWN) {
             search.mouseClicked(x, y, button);
             if (list.mouseClicked(x, y)) {
@@ -585,7 +755,7 @@ public class GuiHeroSpawner extends GuiScreen {
             return;
         }
         int dir = wheel > 0 ? -1 : 1;
-        if (tab == TAB_SPAWN) {
+        if (tab == TAB_SPAWN && !popupOpen) {
             list.scroll(wheel);
         } else if (tab == TAB_SQUADS) {
             int mx = Mouse.getEventX() * width / mc.displayWidth;
@@ -626,25 +796,101 @@ public class GuiHeroSpawner extends GuiScreen {
         } else {
             drawSettingsTab();
         }
+        if (popupOpen) {
+            drawPopup();
+        }
         super.drawScreen(mouseX, mouseY, partialTicks);
+        if (tab == TAB_SPAWN && !popupOpen) {
+            drawGear(gearButton.xPosition + 4, gearButton.yPosition + 4, gearButton.enabled);
+            if (mouseX >= gearButton.xPosition && mouseX < gearButton.xPosition + gearButton.width
+                && mouseY >= gearButton.yPosition
+                && mouseY < gearButton.yPosition + gearButton.height) {
+                drawGearTooltip(mouseX, mouseY);
+            }
+        }
+    }
+
+    /** 11x11 gear drawn over the square button next to Spawn. */
+    private static final String[] GEAR = { "....###....", ".##.###.##.", ".#########.", "..###.###..", "###.....###",
+        "###.....###", "###.....###", "..###.###..", ".#########.", ".##.###.##.", "....###...." };
+
+    private void drawGear(int x, int y, boolean enabled) {
+        int color = enabled ? 0xFFE0E0E0 : 0xFFA0A0A0;
+        for (int r = 0; r < GEAR.length; ++r) {
+            for (int c = 0; c < GEAR[r].length(); ++c) {
+                if (GEAR[r].charAt(c) == '#') {
+                    drawRect(x + c + 1, y + r + 1, x + c + 2, y + r + 2, 0xFF3F3F3F);
+                    drawRect(x + c, y + r, x + c + 1, y + r + 1, color);
+                }
+            }
+        }
+    }
+
+    private void drawGearTooltip(int mouseX, int mouseY) {
+        List<String> lines = new ArrayList<>();
+        lines.add(tr("gui.fiskcompanions.spawn_options"));
+        lines.add(
+            EnumChatFormatting.GRAY
+                + (side == Alignment.HERO ? bindButton.displayString : tr("gui.fiskcompanions.bind_villain")));
+        lines.add(EnumChatFormatting.GRAY + healthLine());
+        int w = 0;
+        for (String l : lines) w = Math.max(w, fontRendererObj.getStringWidth(l));
+        int x = Math.min(mouseX + 10, width - w - 6);
+        int y = mouseY + 10;
+        drawRect(x - 3, y - 3, x + w + 3, y + lines.size() * 10 + 1, 0xF0100010);
+        for (int i = 0; i < lines.size(); ++i) {
+            drawString(fontRendererObj, lines.get(i), x, y + i * 10, 0xFFFFFF);
+        }
+    }
+
+    private String healthLine() {
+        int hp = shownSpawnHealth();
+        return spawnHealth > 0 ? tr("gui.fiskcompanions.spawn_health_custom", hp, hp / 2)
+            : tr("gui.fiskcompanions.spawn_health_world", hp, hp / 2);
+    }
+
+    private void drawPopup() {
+        drawRect(popX - 1, popY - 1, popX + POP_W + 1, popY + POP_H + 1, 0xFF000000);
+        drawRect(popX, popY, popX + POP_W, popY + POP_H, 0xFF2A2A2A);
+        drawCenteredString(
+            fontRendererObj,
+            tr("gui.fiskcompanions.spawn_options"),
+            popX + POP_W / 2,
+            popY + 6,
+            0xFFFFFF);
+        drawString(fontRendererObj, tr("gui.fiskcompanions.spawn_health"), popX + 8, popY + 44, 0xAAAAAA);
+        int hp = shownSpawnHealth();
+        String value = tr("gui.fiskcompanions.health_value", hp, hp / 2);
+        drawCenteredString(fontRendererObj, value, popX + POP_W / 2, popY + 61, spawnHealth > 0 ? 0xFFFFA0 : 0xAAAAAA);
+        String note = spawnHealth > 0 ? tr("gui.fiskcompanions.spawn_health_note_custom")
+            : tr("gui.fiskcompanions.spawn_health_note_world");
+        drawCenteredString(
+            fontRendererObj,
+            fontRendererObj.trimStringToWidth(note, POP_W - 8),
+            popX + POP_W / 2,
+            popY + 99,
+            0x888888);
     }
 
     private void drawSpawnTab(int mouseX, int mouseY, float partialTicks) {
         preview.draw(fontRendererObj, partialTicks);
         search.drawTextBox();
         list.draw(fontRendererObj, mouseX, mouseY);
+        if (popupOpen) {
+            return;
+        }
         int cx = left + 288;
         String c = tr("gui.fiskcompanions.count", count);
-        drawCenteredString(fontRendererObj, c, cx + (W - 288) / 2, contentTop + 47, 0xFFFFFF);
+        drawCenteredString(fontRendererObj, c, cx + (W - 288) / 2, contentTop + 26, 0xFFFFFF);
         Squads.Squad squad = currentSquad();
         String squadLabel = squad != null ? squad.name : "-";
         drawCenteredString(
             fontRendererObj,
             fontRendererObj.trimStringToWidth(squadLabel, W - 288 - 40),
             cx + (W - 288) / 2,
-            contentTop + 119,
+            contentTop + 98,
             0xFFFFFF);
-        int ty = contentTop + 157;
+        int ty = contentTop + 136;
         if (duplicateKey != null) {
             HeroIteration dup = FiskBridge.lookup(duplicateKey);
             String warning = tr(
@@ -726,17 +972,26 @@ public class GuiHeroSpawner extends GuiScreen {
 
     private void drawSettingsTab() {
         int x = left + 52;
-        drawString(fontRendererObj, tr("gui.fiskcompanions.fight_back_desc1"), x, contentTop + 30, 0xAAAAAA);
-        drawString(fontRendererObj, tr("gui.fiskcompanions.fight_back_desc2"), x, contentTop + 41, 0xAAAAAA);
-        drawString(fontRendererObj, tr("gui.fiskcompanions.friendly_fire_desc1"), x, contentTop + 90, 0xAAAAAA);
-        drawString(fontRendererObj, tr("gui.fiskcompanions.friendly_fire_desc2"), x, contentTop + 101, 0xAAAAAA);
+        drawString(fontRendererObj, tr("gui.fiskcompanions.fight_back_desc1"), x, contentTop + 21, 0xAAAAAA);
+        drawString(fontRendererObj, tr("gui.fiskcompanions.fight_back_desc2"), x, contentTop + 31, 0xAAAAAA);
+        drawString(fontRendererObj, tr("gui.fiskcompanions.friendly_fire_desc1"), x, contentTop + 65, 0xAAAAAA);
+        drawString(fontRendererObj, tr("gui.fiskcompanions.friendly_fire_desc2"), x, contentTop + 75, 0xAAAAAA);
+        drawString(fontRendererObj, tr("gui.fiskcompanions.limits_hint"), x, contentTop + 92, 0xAAAAAA);
+        for (int row = 0; row < ROWS; ++row) {
+            int y = rowY(row);
+            drawString(fontRendererObj, tr(ROW_LABELS[row]), x, y + 4, 0xFFFFFF);
+            int v = value(row);
+            String text = row < 2 ? tr("gui.fiskcompanions.blocks", v)
+                : tr("gui.fiskcompanions.health_value", v, v / 2);
+            drawCenteredString(fontRendererObj, text, left + 287, y + 4, 0xFFFFA0);
+        }
         drawString(
             fontRendererObj,
             tr(
                 PacketSettingsSync.clientCanEdit ? "gui.fiskcompanions.settings_world"
                     : "gui.fiskcompanions.settings_locked"),
             x,
-            contentTop + 130,
+            contentTop + 190,
             PacketSettingsSync.clientCanEdit ? 0x77AA77 : 0xCC7777);
     }
 

@@ -35,6 +35,14 @@ public final class Spawning {
 
     /** Returns how many characters were spawned (unknown hero keys are skipped). */
     public static int spawn(EntityPlayer player, List<Entry> entries, boolean bindToPlayer) {
+        return spawn(player, entries, bindToPlayer, 0);
+    }
+
+    /**
+     * As {@link #spawn(EntityPlayer, List, boolean)}, with a fixed max health for every character spawned ({@code 0}
+     * = follow the world setting for its side).
+     */
+    public static int spawn(EntityPlayer player, List<Entry> entries, boolean bindToPlayer, int health) {
         World world = player.worldObj;
         int count = Math.min(entries.size(), MAX_PER_REQUEST);
         int spawned = 0;
@@ -60,6 +68,7 @@ public final class Spawning {
             }
             hero.setSkin(entry.skin, player.getCommandSenderName());
             hero.setHero(iter);
+            hero.setCustomHealth(health);
             world.spawnEntityInWorld(hero);
             ++spawned;
         }

@@ -3,6 +3,40 @@
 All notable changes to Fisk Companions. Versions follow [semantic versioning](https://semver.org); every version is
 a beta until 1.0.0. Downloads are on the [releases page](https://github.com/DemidChebakov/FiskCompanions/releases).
 
+## [0.3.0] - 2026-12-19
+Web swinging, settings for range and health, spawn options, faster flight and better air fights.
+
+### Added
+- **Web swinging:** characters with Fisk's web swinging (every Spider-Man, and heropack heroes with the power) swing
+  from buildings to reach a far target or to catch up with their owner. They pick a block above and ahead, swing
+  through the bottom of the arc, let go with a boost and fire the next web before they land. Where there is nothing
+  to swing from, they run as before.
+- **Web zip:**
+  - In a fight, they sometimes zip straight into a target 6 or more blocks away and hit it with a collision hit (the
+    suit's impact damage applies).
+  - When the owner stands on a roof or ledge well above them, they zip up to the edge and land next to the owner.
+- **Settings tab:** detection range (8–96 blocks, default 32) and max health (10–400 HP, default 40), each set
+  separately for heroes and villains. They are saved with the world, and characters already in it update straight
+  away, keeping the same share of their health.
+- **Spawn options (gear button next to Spawn):** Bind to me moved here, plus a health for the next spawn
+  (10-400 HP) that overrides the world setting for those characters only, and is saved with them.
+- Characters don't take fall damage from landing after a swing.
+
+### Changed
+- **Flight speed:** characters fly as fast as a player in the same suit. Cruising is 11x the suit's `speed` and
+  boosting 20x its `boostSpeed`, as in Fisk's own flight. Before, every suit flew at about half a block per tick.
+  Suits whose flight entries depend on the super-speed level (Mark 40 "Shotgun") raise the level in flight when
+  they fall behind. Following, they also match the owner's speed. Measured with Mark 40: before, it fell 400+ blocks
+  behind an owner flying 3 blocks a tick; now it holds a steady ~19 blocks behind one flying 6 blocks a tick.
+
+### Fixed
+- **Random hero** always said "Random hero": it now reads "Random villain" when the Villain side is selected.
+- **Air fights went up into the sky:** two flying characters punching each other were lifted by every hit and
+  followed each other up (40 blocks in 30 seconds). Now fights between flying characters stay within 10 blocks of
+  the ground and use attack runs: dive in, fight up close for about 1.5 seconds, break away 9-13 blocks to one side
+  (ranged powers fire on the way), then dive again. A hero that can swing doesn't teleport to its owner
+  while it can still swing there.
+
 ## [0.2.1] - 2026-11-03
 Fixes for the Nether, the End and flight. Includes everything from 0.2.0.
 
@@ -69,6 +103,7 @@ First public version.
 - Gadgets and weapons: web shooters, batarangs, grenades, Deadpool's guns and katana, Captain America's shield throw,
   Green Arrow's trick arrows.
 
+[0.3.0]: https://github.com/DemidChebakov/FiskCompanions/releases/tag/v0.3.0
 [0.2.1]: https://github.com/DemidChebakov/FiskCompanions/releases/tag/v0.2.1
 [0.2.0]: https://github.com/DemidChebakov/FiskCompanions/releases/tag/v0.2.0
 [0.1.1]: https://github.com/DemidChebakov/FiskCompanions/releases/tag/v0.1.1

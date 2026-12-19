@@ -137,3 +137,44 @@ SPELLCASTING, EARTHQUAKE, LIGHTNING, CACTUS/SPIKES.
 - Flight pose: Fisk ramps `FLIGHT_TIMER` (10 ticks) from `Vars.FLYING`, and `FLIGHT_BOOST_TIMER` (8 ticks) from
   flying + sprinting. It also resets `FLYING` near the ground, so the mob re-asserts it every tick while airborne.
   Take-off needs 10 ticks of wanting to fly, and boost uses on/off thresholds, so neither timer reverses mid-ramp.
+
+## Web swinging and web zip
+- Fisk starts both from player key interactions (`InteractionWebSwing`, `KeyPressWebZip`) and moves only the player
+  along the rope: `AbstractEntityGrapplingHook.updateAll(EntityPlayer, …)` is called from the player tick. The rope
+  entity (`EntityWebRope`) works with any `EntityLivingBase` shooter: it fires along the shooter's yaw/pitch on its
+  first tick (12 blocks/tick), sets its length on impact, and adds the swing animations to the shooter's
+  `PLAYER_ANIMATION`. Setting `Vars.WEB_ROPE_ID` to a new id kills the old rope (`DataVarWebRope`).
+- `EntityWebRope.applyMotion` takes a package-private `MotionProxy`, so `WebController` does its own pendulum: push
+  forward with `moveFlying(0, 1, min(speed, 2) / 12)` like a player holding W, and past the rope length drop the
+  outward speed and move back in. It releases past the bottom of the arc while rising, with a capped boost (Fisk's
+  release nearly doubles the speed), and chains ropes before landing. Anchors: raycasts at 7 headings × 5 pitches
+  toward the goal, up to 30 blocks; a hit counts if it is 3+ blocks above the head and ahead (not past the goal).
+- Spider-Man's script enables `WEB_SWINGING` only with an empty hand, `UTILITY_BELT_TYPE == -1` and not gliding, and
+  the rope disconnects itself when the modifier is disabled. The controller does what the key function does:
+  `WEB_SWINGING` on, belt type -1 (restored afterwards), gliding off.
+- Zip into an entity (`isPullWeb`, hooked entity): Fisk pulls the shooter at +0.5/tick for 10 ticks and, on touching
+  an entity, deals `speed * 3 - 1 + 3` collision damage (`ArmorAttribute.IMPACT_DAMAGE`, `ModDamageSources.COLLISION`),
+  knocks it on with 0.75 of the speed and slows the shooter. Ported in `WebController.collide`. Zip up to a ledge is
+  our own: aim at the top of the edge's face, rise along it, then steer onto the top.
+- Render: Fisk leans the body toward the rope (`ModelHelper.rotateWebSwing`) only in `RenderPlayer`;
+  `RenderFiskHero.rotateCorpse` calls it with the same arguments. Without it the rope's hand end misses the hand.
+- Dev test: `-PfcSelftest -PfcWebTest` (optional `-PfcWebOnly=<scene>`, `-PfcWebRepeat=N`) builds a pillar street and
+  a tower and runs swing-follow, swing-chase, zip-fight, zip-up and open-follow; writes `fiskcompanions-webtest.txt`.
+
+## Flight speed and air fights
+- Fisk's `ModifierControlledFlight` for players: cruising (`handleHovering`) is `moveFlying(strafe, forward, speed)`
+  with air drag 0.91, so about 11x `speed` blocks/tick; boosting (`handleBoost`) is `motion * 0.96 + look *
+  boostSpeed`, then drag 0.99, so about 20x `boostSpeed`. Both scale with `SCALE^0.25`. `FlightController.flightSpeed`
+  uses these numbers (plain `FLIGHT`: 11x `speed`, 1.2x sprinting; propelled: 0.6 / 0.9), clamped to 0.3..10.
+  Following, the controller also adds the owner's per-tick movement, and flies at full speed past 12 blocks.
+- sind's Mark 40 "Shotgun" has `controlled_flight|mach0..mach7` entries; its script enables `machN` only with
+  `fiskheroes:speeding` and `speed == N` (and super speed only while `fiskheroes:flying`). `SpeedController` keeps
+  super speed on while flying: max level past 12 blocks, half level past 6, off closer. `boosted` (0.55) needs the pack's
+  own `fiskheroes:dyn/flight_super_boost` key function and is not used.
+- Air fights climbed because every hit lifts the target (vanilla +0.1 Y, Fisk punch knockback) and the attacker aims at
+  the target's feet. Between two companion fliers: engage at most 5 blocks above the ground (ceiling 10, from a 32-block
+  scan down), 30 ticks in contact (or 120 without) then break to a point 9-13 blocks out, turned 30-80 degrees, 1-4
+  higher, and dive again after reaching it or 50 ticks.
+- Dev test: `-PfcSelftest -PfcAirTest` (`-PfcAirOnly=<scene>`): air-duel, air-vs-ground, follow-speed; writes
+  `fiskcompanions-airtest.txt`.
+

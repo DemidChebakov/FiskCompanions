@@ -15,6 +15,7 @@ import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.ai.attributes.IAttribute;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.monster.EntityGolem;
 import net.minecraft.entity.monster.IMob;
@@ -46,6 +47,7 @@ import com.dchebakov.fiskcompanions.entity.ai.ShieldController;
 import com.dchebakov.fiskcompanions.entity.ai.SizeController;
 import com.dchebakov.fiskcompanions.entity.ai.SpeedController;
 import com.dchebakov.fiskcompanions.entity.ai.WeaponController;
+import com.dchebakov.fiskcompanions.entity.ai.WebController;
 import com.dchebakov.fiskcompanions.item.ItemHeroConfigurator;
 import com.dchebakov.fiskcompanions.world.CompanionSettings;
 import com.fiskmods.heroes.common.data.IDataHolder;
@@ -83,6 +85,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
     private final WeaponController weapons = new WeaponController(this);
     private final SpeedController speed = new SpeedController(this);
     private final ShieldController shield = new ShieldController(this);
+    private final WebController web = new WebController(this);
     private float appliedScale = 1.0F;
 
     public EntityFiskHero(World world) {
@@ -227,12 +230,14 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         }
         data.onUpdate(this);
         if (!worldObj.isRemote) {
+            applyWorldSettings();
             restoreSuitIfMissing();
             unstickFromBlocks();
             if (!controllersBroken) {
                 try {
                     size.update();
                     flight.update();
+                    web.update();
                     speed.update();
                     weapons.update();
                     shield.update();
@@ -283,6 +288,44 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         rotationPitch = (float) -(Math.atan2(dy, horiz) * 180.0D / Math.PI);
     }
 
+    private int appliedRevision = -1;
+    private Alignment appliedAlignment;
+    /** Max health chosen in the spawner's gear menu for this character, or 0 to follow the world setting. */
+    private int customHealth;
+
+    public int getCustomHealth() {
+        return customHealth;
+    }
+
+    /** Fixes this character's max health (0 = follow the world setting); applied on the next tick. */
+    public void setCustomHealth(int health) {
+        customHealth = health > 0 ? CompanionSettings.clampHealth(health) : 0;
+        appliedRevision = -1;
+    }
+
+    /**
+     * The world's detection range and max health for this character's side (Settings tab). Re-applied when the
+     * settings or the alignment change. Health keeps its share of the maximum, so a full-health character stays full.
+     */
+    private void applyWorldSettings() {
+        CompanionSettings settings = CompanionSettings.get(worldObj);
+        Alignment alignment = getAlignment();
+        if (settings.revision == appliedRevision && alignment == appliedAlignment) {
+            return;
+        }
+        appliedRevision = settings.revision;
+        appliedAlignment = alignment;
+        boolean hero = alignment == Alignment.HERO;
+        getEntityAttribute(SharedMonsterAttributes.followRange).setBaseValue(settings.range(hero));
+        double max = customHealth > 0 ? customHealth : settings.health(hero);
+        IAttributeInstance health = getEntityAttribute(SharedMonsterAttributes.maxHealth);
+        if (health.getBaseValue() != max) {
+            float share = getMaxHealth() > 0.0F ? getHealth() / getMaxHealth() : 1.0F;
+            health.setBaseValue(max);
+            setHealth(Math.max(1.0F, share * getMaxHealth()));
+        }
+    }
+
     /** Fisk only resizes players, so scale this mob's hitbox from the synced scale var on both sides. */
     private void applyScale() {
         float scale = Vars.SCALE.get(this);
@@ -294,6 +337,10 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
 
     public SpeedController getSpeed() {
         return speed;
+    }
+
+    public WebController getWeb() {
+        return web;
     }
 
     public ShieldController getShield() {
@@ -341,6 +388,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         wornSuit = FiskBridge.computeWornSuit(this);
         powers.reset();
         shield.reset();
+        web.stop();
         setHealth(getMaxHealth());
     }
 
@@ -687,7 +735,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
 
     @Override
     protected void fall(float distance) {
-        if (!flight.isFlying()) {
+        if (!flight.isFlying() && !web.recentlyOnWeb()) {
             super.fall(distance * 0.25F); // suited characters shrug off most falls
         }
     }
@@ -735,6 +783,9 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         nbt.setBoolean("Sitting", isSitting());
         nbt.setString("Skin", getSkin().name());
         nbt.setString("SkinPlayer", getSkinPlayer());
+        if (customHealth > 0) {
+            nbt.setInteger("CustomHealth", customHealth);
+        }
     }
 
     @Override
@@ -746,5 +797,6 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         dataWatcher.updateObject(DW_OWNER, nbt.getString("Owner"));
         setSitting(nbt.getBoolean("Sitting"));
         setSkin(BaseSkin.byName(nbt.getString("Skin")), nbt.getString("SkinPlayer"));
+        setCustomHealth(nbt.getInteger("CustomHealth"));
     }
 }

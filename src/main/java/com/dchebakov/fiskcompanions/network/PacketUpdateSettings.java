@@ -12,17 +12,23 @@ import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 
-/** Client → server: change the world's friendly-fire rules (singleplayer host or ops only). */
+/** Client → server: change the world's rules (singleplayer host or ops only). Values are clamped on the server. */
 public class PacketUpdateSettings implements IMessage {
 
     private boolean fightBackPlayers;
     private boolean allyFriendlyFire;
+    private int heroRange, villainRange, heroHealth, villainHealth;
 
     public PacketUpdateSettings() {}
 
-    public PacketUpdateSettings(boolean fightBackPlayers, boolean allyFriendlyFire) {
+    public PacketUpdateSettings(boolean fightBackPlayers, boolean allyFriendlyFire, int heroRange, int villainRange,
+        int heroHealth, int villainHealth) {
         this.fightBackPlayers = fightBackPlayers;
         this.allyFriendlyFire = allyFriendlyFire;
+        this.heroRange = heroRange;
+        this.villainRange = villainRange;
+        this.heroHealth = heroHealth;
+        this.villainHealth = villainHealth;
     }
 
     public static boolean canEdit(EntityPlayerMP player) {
@@ -34,12 +40,20 @@ public class PacketUpdateSettings implements IMessage {
     public void fromBytes(ByteBuf buf) {
         fightBackPlayers = buf.readBoolean();
         allyFriendlyFire = buf.readBoolean();
+        heroRange = buf.readShort();
+        villainRange = buf.readShort();
+        heroHealth = buf.readShort();
+        villainHealth = buf.readShort();
     }
 
     @Override
     public void toBytes(ByteBuf buf) {
         buf.writeBoolean(fightBackPlayers);
         buf.writeBoolean(allyFriendlyFire);
+        buf.writeShort(heroRange);
+        buf.writeShort(villainRange);
+        buf.writeShort(heroHealth);
+        buf.writeShort(villainHealth);
     }
 
     public static class Handler implements IMessageHandler<PacketUpdateSettings, IMessage> {
@@ -51,8 +65,9 @@ public class PacketUpdateSettings implements IMessage {
                 player.addChatMessage(new ChatComponentTranslation("fiskcompanions.msg.no_permission"));
                 return null;
             }
-            CompanionSettings.get(player.worldObj)
-                .set(msg.fightBackPlayers, msg.allyFriendlyFire);
+            CompanionSettings settings = CompanionSettings.get(player.worldObj);
+            settings.set(msg.fightBackPlayers, msg.allyFriendlyFire);
+            settings.setLimits(msg.heroRange, msg.villainRange, msg.heroHealth, msg.villainHealth);
             for (Object o : MinecraftServer.getServer()
                 .getConfigurationManager().playerEntityList) {
                 EntityPlayerMP p = (EntityPlayerMP) o;

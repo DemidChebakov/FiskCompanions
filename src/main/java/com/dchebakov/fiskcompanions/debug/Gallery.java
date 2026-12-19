@@ -125,6 +125,11 @@ public final class Gallery {
         return b;
     }
 
+    /** Asks the client to save a screenshot with this name at its next tick (other dev tests use it too). */
+    public static void requestShot(String name) {
+        shotRequest = name;
+    }
+
     public static String takeShotRequest() {
         String s = shotRequest;
         shotRequest = null;
@@ -357,7 +362,7 @@ public final class Gallery {
             shotRequest = "fc-flight-" + flightTicks;
             for (EntityFiskHero mob : fliers) {
                 FiskCompanions.LOG.info(
-                    "[gallery] flight {} flying={} sprinting={} y={} distToTarget={} speed={} factor={}/{} scale={}",
+                    "[gallery] flight {} flying={} sprinting={} y={} distToTarget={} speed={} top speed={}/{} scale={}",
                     mob.getHeroKey(),
                     mob.getFlight()
                         .isFlying(),
@@ -368,11 +373,11 @@ public final class Gallery {
                     String.format(
                         "%.2f",
                         mob.getFlight()
-                            .speedFactor(false)),
+                            .flightSpeed(false)),
                     String.format(
                         "%.2f",
                         mob.getFlight()
-                            .speedFactor(true)),
+                            .flightSpeed(true)),
                     String.format("%.2f", Vars.SCALE.get(mob)));
             }
         } else if (flightTicks == 100) {
@@ -694,6 +699,12 @@ public final class Gallery {
         CompanionSettings rules = CompanionSettings.get(world);
         boolean savedFight = rules.fightBackPlayers, savedAlly = rules.allyFriendlyFire;
         player.setGameType(net.minecraft.world.WorldSettings.GameType.SURVIVAL);
+        // Superflat slimes are hostile: an unowned hero would rightly target one instead of the attacker under test.
+        for (Object o : new java.util.ArrayList<>(world.loadedEntityList)) {
+            if (o instanceof net.minecraft.entity.monster.IMob) {
+                ((Entity) o).setDead();
+            }
+        }
         String[] names = { "ally fire OFF: no damage", "ally fire ON: damage + retaliation",
             "fight back OFF: no retaliation", "fight back ON: retaliation",
             "fight back OFF, hit by owner: no retaliation" };
@@ -738,7 +749,11 @@ public final class Gallery {
                 names[c],
                 pass ? "PASS" : "FAIL",
                 hurt,
-                target == null ? "none" : target == player ? "player" : target == a ? "ally" : "other");
+                target == null ? "none"
+                    : target == player ? "player"
+                        : target == a ? "ally"
+                            : "other:" + target.getClass()
+                                .getSimpleName());
             FiskCompanions.LOG.info("[gallery] {}", result);
             index.add(result);
             a.setDead();

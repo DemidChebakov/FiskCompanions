@@ -14,11 +14,13 @@ import com.dchebakov.fiskcompanions.FiskCompanions;
 import com.dchebakov.fiskcompanions.client.MenuTheme;
 import com.dchebakov.fiskcompanions.client.gui.GuiHeroConfigurator;
 import com.dchebakov.fiskcompanions.client.gui.GuiHeroSpawner;
+import com.dchebakov.fiskcompanions.client.gui.HeroPreviewCheck;
 import com.dchebakov.fiskcompanions.compat.fisk.FiskBridge;
 import com.dchebakov.fiskcompanions.entity.Alignment;
 import com.dchebakov.fiskcompanions.entity.BaseSkin;
 import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
 
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.relauncher.ReflectionHelper;
@@ -107,7 +109,10 @@ public class ClientSelfTestLauncher {
             shot(mc, "fc-spawner-spawn.png");
             gui.cancelDuplicateForTest();
             gui.setSkinForTest(BaseSkin.PLAYER);
-        } else if (spawnerTicks == 17) {
+            for (String line : HeroPreviewCheck.run(null)) {
+                FiskCompanions.LOG.info("[gallery] client {}", line);
+            }
+        } else if (spawnerTicks == 19) {
             shot(mc, "fc-spawner-tab.png");
             gui.showTab(GuiHeroSpawner.TAB_SQUADS);
         } else if (spawnerTicks == 22) {
@@ -136,6 +141,7 @@ public class ClientSelfTestLauncher {
     private static final String TEST_THEME = "spiderman";
     /** Counts up in the world after the one the theme was chosen in; -1 = nothing to check. */
     private int themeTicks = -1;
+    private int previewTicks;
 
     /** The theme chosen in the last world must still be there in this one, in both menus. */
     private void driveThemeTest(Minecraft mc) {
@@ -149,10 +155,21 @@ public class ClientSelfTestLauncher {
             EntityFiskHero hero = new EntityFiskHero(mc.theWorld);
             FiskCompanions.proxy.openConfigurator(hero);
             ((GuiHeroConfigurator) mc.currentScreen).select("fiskheroes:spider_man");
-        } else if (themeTicks == 40) {
-            shot(mc, "fc-configurator-theme.png");
+        } else if (themeTicks == 41) {
+            GuiHeroSpawner gui = new GuiHeroSpawner();
+            gui.showTab(GuiHeroSpawner.TAB_SPAWN);
+            mc.displayGuiScreen(gui);
+            gui.selectForTest("jmctheroes:big_wheel"); // too big for the preview box, if its pack is loaded
+        } else if (themeTicks == 60) {
+            shot(mc, "fc-preview-big.png");
+            ((GuiHeroSpawner) mc.currentScreen).selectForTest("sind:mark46/ip");
+        } else if (themeTicks == 65 || themeTicks == 125) {
+            shot(mc, "fc-long-name-" + themeTicks + ".png");
+        } else if (themeTicks == 126) {
             mc.displayGuiScreen(null);
             themeTicks = -1;
+        } else if (themeTicks == 40) {
+            shot(mc, "fc-configurator-theme.png");
         }
     }
 
@@ -329,6 +346,25 @@ public class ClientSelfTestLauncher {
             driveRosterTest(mc);
             driveJumps(mc);
             driveThemeTest(mc);
+            String shots = System.getProperty("fiskcompanions.previewShots"); // "NONE,suit key,suit key"
+            if (shots != null && mc.thePlayer != null && ++previewTicks >= 60) {
+                String[] keys = shots.split(",");
+                int at = previewTicks - 60, n = at / 25 + 1;
+                if (at == 0) FiskCompanions.proxy.openSpawner();
+                if (n >= keys.length) {
+                    FMLCommonHandler.instance()
+                        .exitJava(0, false);
+                } else if (mc.currentScreen instanceof GuiHeroSpawner && at % 25 == 0) {
+                    ((GuiHeroSpawner) mc.currentScreen).setSkinForTest(BaseSkin.byName(keys[0]));
+                    ((GuiHeroSpawner) mc.currentScreen).selectForTest(keys[n]);
+                } else if (at % 25 == 24) shot(mc, "fc-look-" + keys[0] + "-" + n + ".png");
+            }
+            String part = System.getProperty("fiskcompanions.allPreviews"); // "1/2" = the first half of all suits
+            if (part != null && mc.thePlayer != null && ++previewTicks == 60) {
+                for (String line : HeroPreviewCheck.run(part)) FiskCompanions.LOG.info("[gallery] client {}", line);
+                FMLCommonHandler.instance()
+                    .exitJava(0, false);
+            }
         }
         if (event.phase == TickEvent.Phase.END && mc.theWorld != null && TestQueue.takeNextRequest()) {
             // As "Save and quit to title" does; the next suite gets its own world.

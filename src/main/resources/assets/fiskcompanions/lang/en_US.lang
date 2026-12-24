@@ -74,7 +74,6 @@ gui.fiskcompanions.on=ON
 gui.fiskcompanions.range_label=Detection range
 gui.fiskcompanions.shift_hint=Shift-click: 5 steps at once
 gui.fiskcompanions.suit_drop_always=Always
-gui.fiskcompanions.suit_drop_chance=Chance: %d%%
 gui.fiskcompanions.suit_drop_label=Suit drop on death
 gui.fiskcompanions.suit_drop_never=Disabled
 gui.fiskcompanions.suit_drop_random=Random

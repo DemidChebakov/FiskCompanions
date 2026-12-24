@@ -12,7 +12,9 @@ import com.fiskmods.heroes.common.hero.HeroIteration;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/** Fills a menu's list with every loaded hero (Fisk's and all heropacks), grouped by pack, and filters it. */
+/**
+ * Fills a menu's list with every loaded hero (Fisk's and all heropacks), grouped by pack; finds them by name or pack.
+ */
 @SideOnly(Side.CLIENT)
 public class HeroList {
 

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiScreen;
@@ -82,7 +83,10 @@ public abstract class MenuScreen extends GuiScreen {
         public int align = -1;
         public float scale = 1.0F;
         public boolean shadow = true, cut, wrap;
+        /** Text that doesn't fit moves slowly to its end and back. */
+        public boolean scroll;
         public int lineHeight = 10;
+        final Run run = new Run();
 
         public Label(int x, int y, int w, int h) {
             super(x, y, w, h);
@@ -167,10 +171,19 @@ public abstract class MenuScreen extends GuiScreen {
         }
     }
 
+    /** What a scrolling text shows and since when, so another text starts from its beginning. */
+    static final class Run {
+
+        String text = "";
+        long since;
+    }
+
+    /** Names too long for their row are cut; the selected row and the one under the mouse scroll them slowly. */
     public static class ListBox extends Element {
 
         /** One string per row; a tab character puts the rest at the right edge. */
         public List<String> rows = new ArrayList<>();
+        final Run selectedRun = new Run(), hoverRun = new Run();
         public int rowH = 11, selected = -1, scroll, color = 0xFFFFFFFF, selectedFill, hoverFill, scrollbar;
 
         public ListBox(int x, int y, int w, int h) {
@@ -278,6 +291,8 @@ public abstract class MenuScreen extends GuiScreen {
     private int backTop, backBottom;
     private String tab, popup;
     private int barGrab;
+    /** Areas drawing is limited to, the innermost last; each is {x, y, right, bottom} on the screen. */
+    private final List<int[]> clips = new ArrayList<>();
     /** Set by themes: buttons, sliders and fields use Minecraft's own textures instead of their flat colours. */
     protected boolean vanillaLook;
     /** Top-left corner of the menu on the screen. Element coordinates are relative to it. */
@@ -364,7 +379,7 @@ public abstract class MenuScreen extends GuiScreen {
     /** Another tab or popup is showing. */
     protected void onViewChanged() {}
 
-    /** Draw a slot's content; x and y are screen coordinates of its top-left corner. */
+    /** Draw a slot's content; x and y are screen coordinates of its top-left corner. Nothing shows outside the slot. */
     protected void drawSlot(Slot slot, int x, int y, int mouseX, int mouseY, float partialTicks) {}
 
     // ---- GuiScreen ----
@@ -620,7 +635,7 @@ public abstract class MenuScreen extends GuiScreen {
                 }
             }
             if (layer.sh > 0) {
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                unclip();
                 if (layer.maxScroll() > 0) {
                     fill(left + layer.sx + layer.sw - 5, top + layer.barY(), 3, layer.barHeight(), layer.barColor);
                 }
@@ -637,10 +652,64 @@ public abstract class MenuScreen extends GuiScreen {
         }
     }
 
+    /** Limits drawing to this screen area, inside the area set before; {@link #unclip} goes back to that one. */
     private void clip(int x, int y, int w, int h) {
+        int[] c = { x, y, x + w, y + h };
+        if (!clips.isEmpty()) {
+            int[] o = clips.get(clips.size() - 1);
+            c = new int[] { Math.max(c[0], o[0]), Math.max(c[1], o[1]), Math.min(c[2], o[2]), Math.min(c[3], o[3]) };
+        }
+        clips.add(c);
+        scissor(c);
+    }
+
+    private void unclip() {
+        clips.remove(clips.size() - 1);
+        if (clips.isEmpty()) GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        else scissor(clips.get(clips.size() - 1));
+    }
+
+    private void scissor(int[] c) {
         int s = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaleFactor();
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(x * s, mc.displayHeight - (y + h) * s, w * s, h * s);
+        GL11.glScissor(
+            c[0] * s,
+            mc.displayHeight - c[3] * s,
+            Math.max(0, c[2] - c[0]) * s,
+            Math.max(0, c[3] - c[1]) * s);
+    }
+
+    /** Minecraft draws the shadow first and lets its last style (bold, colour) run on into the text itself. */
+    private static String whole(String text) {
+        return text.indexOf('\u00a7') < 0 ? text : text + "\u00a7r";
+    }
+
+    /** How far a text that is {@code over} pixels too long has moved: rest, 20 pixels a second, rest, back. */
+    static float runOffset(long millis, float over) {
+        long rest = 1200L, move = (long) (over * 50.0F), t = millis % (2L * (rest + move));
+        if (t < rest) return 0.0F;
+        if (t < rest + move) return (t - rest) / 50.0F;
+        if (t < 2L * rest + move) return over;
+        return over - (t - 2L * rest - move) / 50.0F;
+    }
+
+    /** One line of text that moves to its end and back inside {@code w} pixels; another key starts it again. */
+    private void drawRunning(Run run, String key, String text, int x, int y, int w, float scale, int color,
+        boolean shadow) {
+        long now = Minecraft.getSystemTime();
+        if (!key.equals(run.text)) {
+            run.text = key;
+            run.since = now;
+        }
+        float step = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaleFactor();
+        float off = runOffset(now - run.since, fontRendererObj.getStringWidth(text) * scale - w);
+        clip(x, y - 1, w, (int) Math.ceil(9 * scale) + 1);
+        GL11.glPushMatrix();
+        GL11.glTranslatef(x - Math.round(off * step) / step, y, 0.0F); // whole screen pixels keep it sharp
+        GL11.glScalef(scale, scale, 1.0F);
+        fontRendererObj.drawString(whole(text), 0, 0, color, shadow);
+        GL11.glPopMatrix();
+        unclip();
     }
 
     private void drawElement(Element e, int x, int y, boolean hover, int mx, int my, float partialTicks) {
@@ -656,7 +725,12 @@ public abstract class MenuScreen extends GuiScreen {
             drawIcon(i.rows, x, y, i.color, i.scale, i.shadow && !dark(i.color));
         } else {
             drawBox(x, y, e.w, e.h, e.fill, e.fill2, e.border, e.light, e.dark, e.notch);
-            if (e instanceof Slot) drawSlot((Slot) e, x, y, mx, my, partialTicks);
+            if (e instanceof Slot) {
+                int d = e.border != 0 ? 1 : 0;
+                clip(x + d, y + d, e.w - 2 * d, e.h - 2 * d);
+                drawSlot((Slot) e, x, y, mx, my, partialTicks);
+                unclip();
+            }
         }
     }
 
@@ -706,6 +780,10 @@ public abstract class MenuScreen extends GuiScreen {
     private void drawLabel(Label l, int x, int y) {
         FontRenderer font = fontRendererObj;
         int max = (int) (l.w / l.scale);
+        if (l.scroll && font.getStringWidth(l.text) > max) {
+            drawRunning(l.run, l.text, l.text, x, y, l.w, l.scale, l.color, l.shadow && !dark(l.color));
+            return;
+        }
         List<String> lines = new ArrayList<>();
         if (l.wrap) {
             for (Object o : font.listFormattedStringToWidth(l.text, max)) lines.add((String) o);
@@ -718,7 +796,7 @@ public abstract class MenuScreen extends GuiScreen {
             GL11.glPushMatrix();
             GL11.glTranslatef(x + dx, y + i * l.lineHeight * l.scale, 0.0F);
             GL11.glScalef(l.scale, l.scale, 1.0F);
-            font.drawString(lines.get(i), 0, 0, l.color, l.shadow && !dark(l.color));
+            font.drawString(whole(lines.get(i)), 0, 0, l.color, l.shadow && !dark(l.color));
             GL11.glPopMatrix();
         }
     }
@@ -837,9 +915,14 @@ public abstract class MenuScreen extends GuiScreen {
             String[] parts = l.rows.get(l.scroll + i)
                 .split("\t", 2);
             int rw = parts.length > 1 ? font.getStringWidth(parts[1]) : 0;
-            String text = font.trimStringToWidth(parts[0], w - 6 - (rw > 0 ? rw + 4 : 0));
-            font.drawStringWithShadow(text, ix + 3, ty, l.color);
-            if (rw > 0) font.drawStringWithShadow(parts[1], ix + w - 3 - rw, ty, l.color);
+            int room = w - 6 - (rw > 0 ? rw + 4 : 0);
+            Run run = l.scroll + i == l.selected ? l.selectedRun : over ? l.hoverRun : null;
+            if (run != null && font.getStringWidth(parts[0]) > room) {
+                drawRunning(run, (l.scroll + i) + parts[0], parts[0], ix + 3, ty, room, 1.0F, l.color, true);
+            } else {
+                font.drawStringWithShadow(whole(font.trimStringToWidth(parts[0], room)), ix + 3, ty, l.color);
+            }
+            if (rw > 0) font.drawStringWithShadow(whole(parts[1]), ix + w - 3 - rw, ty, l.color);
         }
         if (bar) {
             int h = n * l.rowH, th = Math.max(8, h * n / l.rows.size());

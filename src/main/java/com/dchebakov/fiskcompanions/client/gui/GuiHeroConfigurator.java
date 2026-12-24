@@ -46,7 +46,6 @@ public class GuiHeroConfigurator extends HeroConfiguratorMenuLayout {
 
     private void refresh() {
         heroName.text = list.selectedName();
-        heroName.tooltip = new String[] { heroName.text }; // long names are cut
         found.text = list.size() + " / " + list.all.size();
         skinName.text = tr(
             figure.getSkin()

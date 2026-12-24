@@ -82,8 +82,10 @@ In singleplayer or Creative it removes every character; on a server it removes y
 
 1. **Search box**: type part of a name, for example `hulk`, `iron` or `flash`.
 2. **List**: scroll with the mouse wheel and **click a suit**. The grey word in front is the heropack it comes from.
+   Names too long for the list move slowly to their end and back while selected or under the mouse.
 3. **Preview** (left): the selected suit on a 3D figure, already transformed (Hulk green and big, Iron Man nanites
-   on). **Hold the left mouse button on it and drag** to turn it.
+   on). **Hold the left mouse button on it and drag** to turn it. Very big suits (Big Wheel) are drawn smaller
+   so they fit in the box.
 4. **< Skin >** (under the preview): the body drawn under the suit. Heropacks are made for different bodies, so you
    choose what looks right for each character:
    - **Player** (default): your own skin, exactly like you'd look wearing the suit.

@@ -9,6 +9,8 @@ a beta until 1.0.0. Downloads are on the [releases page](https://github.com/Demi
   side, count, health and Bind to me in view at once (the gear menu is gone).
 - **Themes:** Settings tab, Appearance: Modern, Minecraft, Avengers: Doomsday, Stark Industries, X-Men, Spider-Man,
   Invincible. One theme for both menus, saved on your computer, so it stays when you change worlds.
+- **Long names** scroll slowly, in the hero list (selected or under the mouse) and under the preview.
+- **Big characters** (Big Wheel) are drawn smaller in the preview, so they stay inside the box.
 - **Suit drops:** Suit drop on death (Settings tab) makes characters drop their suit when they die: Disabled (default),
   Random (half of them) or Always. The whole suit drops, each piece 10-40% worn. Each character keeps the
   setting it was spawned with; characters already in the world are not affected.

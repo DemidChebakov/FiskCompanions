@@ -160,7 +160,6 @@ public class GuiHeroSpawner extends HeroSpawnerMenuLayout {
 
         // Spawn tab
         heroName.text = list.selectedName();
-        heroName.tooltip = new String[] { heroName.text }; // long names are cut
         skinName.text = tr(skin.translationKey());
         random.tooltip = new String[] { tr(hero ? "gui.fiskcompanions.random" : "gui.fiskcompanions.random_villain") };
         sideHero.on = hero;
@@ -212,7 +211,6 @@ public class GuiHeroSpawner extends HeroSpawnerMenuLayout {
         suitDropMode.text = tr(
             drop <= 0 ? "gui.fiskcompanions.suit_drop_never"
                 : drop >= 100 ? "gui.fiskcompanions.suit_drop_always" : "gui.fiskcompanions.suit_drop_random");
-        suitDropMode.tooltip = new String[] { tr("gui.fiskcompanions.suit_drop_chance", drop) };
         suitDropNote.text = tr(canEdit ? "gui.fiskcompanions.suit_drop_note" : "gui.fiskcompanions.suit_drop_locked");
         for (Button b : new Button[] { fightBack, friendlyFire, suitDropModePrev, suitDropModeNext }) {
             b.enabled = canEdit;
@@ -556,7 +554,7 @@ public class GuiHeroSpawner extends HeroSpawnerMenuLayout {
     }
 
     /** Selects a hero, as clicking its row would. */
-    private void selectForTest(String heroKey) {
+    public void selectForTest(String heroKey) {
         select(heroKey);
         randomCharacter = null;
         refresh();

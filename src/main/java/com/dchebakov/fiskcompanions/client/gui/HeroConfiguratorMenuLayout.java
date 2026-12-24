@@ -89,7 +89,7 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
         done.tooltip = new String[] { "Close" };
         heroName.text = "Ultron Prime";
         heroName.align = 0;
-        heroName.cut = true;
+        heroName.scroll = true;
         skinPrev.icon = ICON_LEFT;
         skinName.text = tr("fiskcompanions.skin.player");
         skinName.align = 0;

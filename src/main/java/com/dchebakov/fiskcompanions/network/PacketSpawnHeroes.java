@@ -46,7 +46,7 @@ public class PacketSpawnHeroes implements IMessage {
         for (int i = 0; i < n; ++i) {
             String key = ByteBufUtils.readUTF8String(buf);
             Alignment alignment = Alignment.byId(buf.readByte());
-            entries.add(new Spawning.Entry(key, alignment, BaseSkin.byId(buf.readByte())));
+            entries.add(new Spawning.Entry(key, alignment, BaseSkin.byName(ByteBufUtils.readUTF8String(buf))));
         }
     }
 
@@ -58,7 +58,7 @@ public class PacketSpawnHeroes implements IMessage {
         for (Spawning.Entry e : entries) {
             ByteBufUtils.writeUTF8String(buf, e.heroKey);
             buf.writeByte(e.alignment.ordinal());
-            buf.writeByte(e.skin.ordinal());
+            ByteBufUtils.writeUTF8String(buf, e.skin.name());
         }
     }
 

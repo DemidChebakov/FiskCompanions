@@ -11,6 +11,7 @@ import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.DamageSource;
@@ -53,6 +54,9 @@ public final class Gallery {
     private static volatile int guiEntity = -1;
     private static volatile String guiKey;
     private static volatile String guiPreviewKey;
+    /** Library skin the client picks in the skin browser, and whether it then arrived on the client's character. */
+    public static final BaseSkin GUI_SKIN = BaseSkin.byName("heroes/batman");
+    public static volatile boolean clientSawSkin;
     private final List<EntityFiskHero> fliers = new ArrayList<>();
     private int flightTicks = -1;
     private EntityFiskHero flightDummy;
@@ -286,21 +290,38 @@ public final class Gallery {
         } else if (guiTicks > 40) {
             boolean pass = guiExpected.equals(guiMob.getHeroKey()) && guiMob.getAlignment() == Alignment.VILLAIN
                 && guiMob.getWornSuit() != null
-                && guiMob.getSkin() == BaseSkin.STEVE;
+                && guiMob.getSkin() == GUI_SKIN
+                && clientSawSkin;
             // Wait for the client's Apply (its timing depends on when the screen opened), up to 10 seconds.
             if (!pass && guiTicks < 220) {
                 return;
             }
             String result = String.format(
-                "configurator GUI test: %s (hero=%s alignment=%s skin=%s suit=%s, expected %s VILLAIN STEVE)",
+                "configurator GUI test: %s (hero=%s alignment=%s skin=%s suit=%s, client saw the skin: %s, expected %s VILLAIN %s)",
                 pass ? "PASS" : "FAIL",
                 guiMob.getHeroKey(),
                 guiMob.getAlignment(),
                 guiMob.getSkin(),
                 guiMob.getWornSuit() != null,
-                guiExpected);
+                clientSawSkin,
+                guiExpected,
+                GUI_SKIN);
             FiskCompanions.LOG.info("[gallery] {}", result);
             index.add(result);
+            NBTTagCompound nbt = new NBTTagCompound();
+            guiMob.writeEntityToNBT(nbt);
+            EntityFiskHero loaded = new EntityFiskHero(world);
+            loaded.readEntityFromNBT(nbt);
+            nbt.setString("Skin", "heroes/no_such_skin");
+            EntityFiskHero unknown = new EntityFiskHero(world);
+            unknown.readEntityFromNBT(nbt);
+            String saved = String.format(
+                "skin saved with the character: %s (loaded %s, a missing one gives %s)",
+                loaded.getSkin() == GUI_SKIN && unknown.getSkin() == BaseSkin.PLAYER ? "PASS" : "FAIL",
+                loaded.getSkin(),
+                unknown.getSkin());
+            FiskCompanions.LOG.info("[gallery] {}", saved);
+            index.add(saved);
             guiMob.setDead();
             guiTicks = -1;
             startFlightTest();

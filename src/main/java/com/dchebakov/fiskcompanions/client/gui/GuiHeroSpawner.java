@@ -141,9 +141,8 @@ public class GuiHeroSpawner extends HeroSpawnerMenuLayout {
                 members.rows.add(
                     name + "\t"
                         + EnumChatFormatting.GRAY
-                        + tr(
-                            m.baseSkin()
-                                .translationKey())
+                        + m.baseSkin()
+                            .label()
                         + "  "
                         + a.color
                         + tr(a.translationKey()));
@@ -160,7 +159,7 @@ public class GuiHeroSpawner extends HeroSpawnerMenuLayout {
 
         // Spawn tab
         heroName.text = list.selectedName();
-        skinName.text = tr(skin.translationKey());
+        skinName.text = skin.label();
         random.tooltip = new String[] { tr(hero ? "gui.fiskcompanions.random" : "gui.fiskcompanions.random_villain") };
         sideHero.on = hero;
         sideVillain.on = !hero;
@@ -253,7 +252,10 @@ public class GuiHeroSpawner extends HeroSpawnerMenuLayout {
         else if (button == bind || button == squadBind) bindToMe = !bindToMe;
         else if (button == skinPrev) setSkin(skin.previous());
         else if (button == skinNext) setSkin(skin.next());
-        else if (button == random) pickRandom();
+        else if (button == skinBrowse) {
+            mc.displayGuiScreen(new GuiSkinBrowser(this, skin, this::setSkin));
+            return;
+        } else if (button == random) pickRandom();
         else if (button == countLess) count = Math.max(1, count - 1);
         else if (button == countMore) count = Math.min(MAX_COUNT, count + 1);
         else if (button == healthLess) changeSpawnHealth(-steps);
@@ -562,7 +564,13 @@ public class GuiHeroSpawner extends HeroSpawnerMenuLayout {
 
     /** Switches the skin selector under the preview, as clicking its arrows would. */
     public void setSkinForTest(BaseSkin newSkin) {
+        if (newSkin.group != null) setSkin(newSkin); // the arrows don't go there
         while (skin != newSkin) tap(skinNext);
+    }
+
+    /** Opens the skin browser, as clicking its button would. */
+    public void browseForTest() {
+        tap(skinBrowse);
     }
 
     /** Selects a hero and presses Add to squad; returns true if the duplicate warning came up. */

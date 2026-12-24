@@ -91,6 +91,8 @@ In singleplayer or Creative it removes every character; on a server it removes y
    - **Player** (default): your own skin, exactly like you'd look wearing the suit.
    - **Steve**: the classic Steve body.
    - **None**: no body, see-through. Best for robots and creatures (e.g. Ultron), whose suits have their own shape.
+   - **Browse skins** (the button below): 834 more bodies, shown 3 x 3 on a Steve model. Pick a group on the left or
+     type a name, scroll with the mouse wheel, then **double-click a skin** or press **Use skin**.
 
    The choice is used when you spawn, and it's saved with the character when you add it to a squad.
 5. **Dice** (next to the search box): picks a random character of the chosen side: with Villain on you get a Joker or a
@@ -118,7 +120,7 @@ In singleplayer or Creative it removes every character; on a server it removes y
 - **New** makes an empty squad; **Delete** removes the selected one. Type in the box under the list to **rename** it.
 - **Bind to me** decides whether the squad's heroes belong to you.
 - Click a member on the right, then **Remove member**, **Hero / Villain** to switch its side, or **Skin** to switch
-  its body (Player / Steve / None). Each member shows its skin and side.
+  its body (Player / Steve / None; for a skin from the browser, choose it before **Add to squad**). Each member shows its skin and side.
 - To add members, go to the **Spawn** tab, pick a suit and side, and press **Add to squad**.
 - Squads are saved on your computer (`config/fiskcompanions-squads.json`), so they work in every world. Members from
   a heropack you don't have installed are shown greyed out and skipped.
@@ -152,7 +154,7 @@ These settings are saved with the world. In singleplayer you can always change t
 
 ### Change a character that's already there
 Hold the Configurator and **right-click the character**. A smaller window opens where you pick a new suit, its skin
-(Player / Steve / None), switch Hero/Villain and bind it to you, then press **Apply**. Only the owner (or a player in
+(Player / Steve / None, or **Browse skins**), switch Hero/Villain and bind it to you, then press **Apply**. Only the owner (or a player in
 Creative) can change a character.
 
 ![Hero Configurator](docs/images/configurator.png)
@@ -355,5 +357,7 @@ builds the jar and attaches it to the GitHub release.
 ## Credits and license
 - [MIT License](LICENSE).
 - Built from the GTNH ExampleMod 1.7.10 template (MIT).
+- The skins in the skin browser come from the [CustomNPCs](http://tinyurl.com/customnpcs) mod by Noppes and its
+  contributors ("SUPER Custom NPCs" 1.5.8 edition). They belong to their authors and are not covered by the MIT License.
 - Fisk's Superheroes is by FiskFille. This add-on is not affiliated with or endorsed by Fisk's Superheroes, and it
   does not bundle Fisk's Heroes or its assets; you need to install Fisk's Heroes separately.

@@ -142,7 +142,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         dataWatcher.addObject(DW_ALIGNMENT, (byte) Alignment.HERO.ordinal());
         dataWatcher.addObject(DW_OWNER, "");
         dataWatcher.addObject(DW_SITTING, (byte) 0);
-        dataWatcher.addObject(DW_SKIN, (byte) BaseSkin.PLAYER.ordinal());
+        dataWatcher.addObject(DW_SKIN, BaseSkin.PLAYER.name());
         dataWatcher.addObject(DW_SKIN_PLAYER, "");
         dataWatcher.addObject(DW_BLOCKING, (byte) 0);
     }
@@ -471,7 +471,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
     }
 
     public BaseSkin getSkin() {
-        return BaseSkin.byId(dataWatcher.getWatchableObjectByte(DW_SKIN));
+        return BaseSkin.byName(dataWatcher.getWatchableObjectString(DW_SKIN));
     }
 
     /** Name of the player whose skin {@link BaseSkin#PLAYER} shows (whoever spawned or last configured it). */
@@ -480,7 +480,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
     }
 
     public void setSkin(BaseSkin skin, String playerName) {
-        dataWatcher.updateObject(DW_SKIN, (byte) skin.ordinal());
+        dataWatcher.updateObject(DW_SKIN, skin.name());
         if (playerName != null) {
             dataWatcher.updateObject(DW_SKIN_PLAYER, playerName);
         }

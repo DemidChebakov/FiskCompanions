@@ -14,7 +14,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class HeroPreviewCheck {
 
-    private static final int W = 98, H = 144;
+    private static final int W = 98, H = 136;
 
     private HeroPreviewCheck() {}
 

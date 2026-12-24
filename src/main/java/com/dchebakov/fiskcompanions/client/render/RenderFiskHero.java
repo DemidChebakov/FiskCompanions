@@ -34,12 +34,11 @@ import cpw.mods.fml.relauncher.SideOnly;
 /**
  * Like Fisk's {@code RenderIronMan}, the suit itself is drawn by the {@code ItemHeroArmor} pieces, so any heropack
  * suit renders with its own model and JS renderer. Underneath is the character's base skin ({@link BaseSkin}): the
- * spawning player's skin (as a player wearing the suit looks), Steve, or none for suits with their own body shape.
+ * spawning player's skin (as a player wearing the suit looks), Steve, a library skin, or none for suits with their own
+ * body shape.
  */
 @SideOnly(Side.CLIENT)
 public class RenderFiskHero extends RenderBiped {
-
-    private static final ResourceLocation STEVE = new ResourceLocation("textures/entity/steve.png");
 
     public RenderFiskHero() {
         super(new ModelBiped(), 0.5F);
@@ -239,14 +238,20 @@ public class RenderFiskHero extends RenderBiped {
         if (mc.thePlayer != null && (name == null || name.isEmpty())) {
             return mc.thePlayer.getLocationSkin();
         }
-        return STEVE;
+        return BaseSkin.STEVE.texture;
     }
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        if (entity instanceof EntityFiskHero && ((EntityFiskHero) entity).getSkin() == BaseSkin.PLAYER) {
-            return playerSkin(((EntityFiskHero) entity).getSkinPlayer());
+        if (entity instanceof EntityFiskHero) {
+            BaseSkin skin = ((EntityFiskHero) entity).getSkin();
+            if (skin == BaseSkin.PLAYER) {
+                return playerSkin(((EntityFiskHero) entity).getSkinPlayer());
+            }
+            if (skin.texture != null) {
+                return skin.texture;
+            }
         }
-        return STEVE;
+        return BaseSkin.STEVE.texture;
     }
 }

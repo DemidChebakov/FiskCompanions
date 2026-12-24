@@ -1,5 +1,11 @@
 package com.dchebakov.fiskcompanions.debug;
 
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+
+import javax.imageio.ImageIO;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiScreen;
@@ -14,6 +20,7 @@ import com.dchebakov.fiskcompanions.FiskCompanions;
 import com.dchebakov.fiskcompanions.client.MenuTheme;
 import com.dchebakov.fiskcompanions.client.gui.GuiHeroConfigurator;
 import com.dchebakov.fiskcompanions.client.gui.GuiHeroSpawner;
+import com.dchebakov.fiskcompanions.client.gui.GuiSkinBrowser;
 import com.dchebakov.fiskcompanions.client.gui.HeroPreviewCheck;
 import com.dchebakov.fiskcompanions.compat.fisk.FiskBridge;
 import com.dchebakov.fiskcompanions.entity.Alignment;
@@ -49,7 +56,22 @@ public class ClientSelfTestLauncher {
             if (entity instanceof EntityFiskHero) {
                 FiskCompanions.proxy.openConfigurator((EntityFiskHero) entity);
                 guiTicks = 0;
+                guiMobId = id;
             }
+            return;
+        }
+        if (guiTicks >= 100) { // applied: the skin must come back from the server
+            Entity entity = mc.theWorld.getEntityByID(guiMobId);
+            if (!(entity instanceof EntityFiskHero) || ++guiTicks > 300) guiTicks = -1;
+            else if (guiTicks > 120 && ((EntityFiskHero) entity).getSkin() == Gallery.GUI_SKIN) {
+                shot(mc, "fc-skin-in-world.png");
+                Gallery.clientSawSkin = true;
+                guiTicks = -1;
+            }
+            return;
+        }
+        if (guiTicks >= 0 && mc.currentScreen instanceof GuiSkinBrowser) {
+            driveSkinBrowser(mc, (GuiSkinBrowser) mc.currentScreen);
             return;
         }
         if (guiTicks < 0 || !(mc.currentScreen instanceof GuiHeroConfigurator)) {
@@ -72,10 +94,73 @@ public class ClientSelfTestLauncher {
                 mc.displayWidth,
                 mc.displayHeight,
                 mc.getFramebuffer());
-        } else if (guiTicks == 40) {
-            gui.selectAndApply(Gallery.guiTestKey(), Alignment.VILLAIN, false, BaseSkin.STEVE);
-            guiTicks = -1;
+        } else if (guiTicks == 34) {
+            checkSkinFiles(mc);
+            skinBefore = gui.skinForTest();
+            gui.browseForTest();
+        } else if (guiTicks == 51) {
+            check("skin browser: Back changes nothing", gui.skinForTest() == skinBefore, gui.skinForTest() + "");
+            gui.browseForTest();
+        } else if (guiTicks == 65) {
+            check("skin browser: Use skin", gui.skinForTest() == Gallery.GUI_SKIN, gui.skinForTest() + "");
+            shot(mc, "fc-configurator-skin.png");
+            gui.selectAndApply(Gallery.guiTestKey(), Alignment.VILLAIN, false, gui.skinForTest());
+            guiTicks = 100;
         }
+    }
+
+    private int guiMobId;
+    private BaseSkin skinBefore;
+
+    /** Opened twice by {@link #driveGuiTest}: look around and go back, then pick a skin. */
+    private void driveSkinBrowser(Minecraft mc, GuiSkinBrowser gui) {
+        ++guiTicks;
+        if (guiTicks == 40) {
+            shot(mc, "fc-skins-all.png");
+            int before = gui.rowForTest();
+            wheel(gui, -120);
+            check(
+                "skin browser: mouse wheel",
+                before == 0 && gui.rowForTest() == 1,
+                before + " -> " + gui.rowForTest());
+            int heroines = gui.groupForTest(2), found = gui.searchForTest("spider"), all = gui.groupForTest(0);
+            boolean narrowed = found > 0 && found < all
+                && all < heroines
+                && heroines < BaseSkin.library()
+                    .size();
+            check("skin browser: groups and search", narrowed, heroines + ", " + found + ", " + all);
+            gui.clickForTest(4);
+        } else if (guiTicks == 45) {
+            shot(mc, "fc-skins-search.png");
+            check("skin browser: no match", gui.searchForTest("zzzzz") == 0, "");
+        } else if (guiTicks == 48) {
+            shot(mc, "fc-skins-none.png");
+            gui.backForTest();
+            guiTicks = 50;
+        } else if (guiTicks == 55) {
+            gui.searchForTest("batman");
+            for (int i = 0; i < 9 && gui.clickForTest(i) != Gallery.GUI_SKIN; ++i);
+        } else if (guiTicks == 60) {
+            gui.useForTest();
+        }
+    }
+
+    /** Every skin of the index must have a picture that fits the player model. */
+    private static void checkSkinFiles(Minecraft mc) {
+        String bad = "";
+        for (BaseSkin skin : BaseSkin.library()) {
+            try (InputStream in = mc.getResourceManager()
+                .getResource(skin.texture)
+                .getInputStream()) {
+                BufferedImage image = ImageIO.read(in);
+                if (image.getWidth() != image.getHeight() * 2) bad += " " + skin;
+            } catch (IOException | RuntimeException e) {
+                bad += " " + skin;
+            }
+        }
+        int n = BaseSkin.library()
+            .size();
+        check("skin files", n > 800 && bad.isEmpty(), n + " skins, bad:" + bad);
     }
 
     /** Opens the real spawner menu, screenshots each tab, then spawns the Avengers squad through it. */
@@ -357,7 +442,7 @@ public class ClientSelfTestLauncher {
                 } else if (mc.currentScreen instanceof GuiHeroSpawner && at % 25 == 0) {
                     ((GuiHeroSpawner) mc.currentScreen).setSkinForTest(BaseSkin.byName(keys[0]));
                     ((GuiHeroSpawner) mc.currentScreen).selectForTest(keys[n]);
-                } else if (at % 25 == 24) shot(mc, "fc-look-" + keys[0] + "-" + n + ".png");
+                } else if (at % 25 == 24) shot(mc, "fc-look-" + keys[0].replace('/', '_') + "-" + n + ".png");
             }
             String part = System.getProperty("fiskcompanions.allPreviews"); // "1/2" = the first half of all suits
             if (part != null && mc.thePlayer != null && ++previewTicks == 60) {

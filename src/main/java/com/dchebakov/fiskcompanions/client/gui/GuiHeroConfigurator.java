@@ -47,9 +47,8 @@ public class GuiHeroConfigurator extends HeroConfiguratorMenuLayout {
     private void refresh() {
         heroName.text = list.selectedName();
         found.text = list.size() + " / " + list.all.size();
-        skinName.text = tr(
-            figure.getSkin()
-                .translationKey());
+        skinName.text = figure.getSkin()
+            .label();
         sideHero.on = alignment == Alignment.HERO;
         sideVillain.on = !sideHero.on;
         bind.enabled = sideHero.on;
@@ -68,10 +67,18 @@ public class GuiHeroConfigurator extends HeroConfiguratorMenuLayout {
         else if (button == skinNext) figure.setSkin(
             figure.getSkin()
                 .next());
-        else if (button == apply) {
+        else if (button == skinBrowse) {
+            mc.displayGuiScreen(new GuiSkinBrowser(this, figure.getSkin(), this::pickSkin));
+            return;
+        } else if (button == apply) {
             apply();
             return;
         }
+        refresh();
+    }
+
+    private void pickSkin(BaseSkin skin) {
+        figure.setSkin(skin);
         refresh();
     }
 
@@ -136,6 +143,15 @@ public class GuiHeroConfigurator extends HeroConfiguratorMenuLayout {
         list.select(heroKey);
         figure.show(heroKey);
         refresh();
+    }
+
+    /** Opens the skin browser, as clicking its button would. */
+    public void browseForTest() {
+        mouseClicked(left + skinBrowse.x + 5, top + skinBrowse.y + 5, 0);
+    }
+
+    public BaseSkin skinForTest() {
+        return figure.getSkin();
     }
 
     /** Makes the same choices a player would click, then presses Apply. */

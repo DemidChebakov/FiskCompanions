@@ -64,11 +64,12 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
     public final Label title = new Label(24, 8, 120, 9);
     public final Label found = new Label(254, 8, 122, 9);
     public final Button done = new Button(384, 4, 15, 15);
-    public final Slot preview = new Slot(8, 28, 100, 146);
-    public final Label heroName = new Label(8, 179, 100, 9);
-    public final Button skinPrev = new Button(8, 191, 16, 16);
-    public final Label skinName = new Label(24, 195, 68, 9);
-    public final Button skinNext = new Button(92, 191, 16, 16);
+    public final Slot preview = new Slot(8, 28, 100, 138);
+    public final Label heroName = new Label(8, 171, 100, 9);
+    public final Button skinPrev = new Button(8, 183, 16, 16);
+    public final Label skinName = new Label(24, 187, 68, 9);
+    public final Button skinNext = new Button(92, 183, 16, 16);
+    public final Button skinBrowse = new Button(8, 202, 100, 16);
     public final TextField search = new TextField(114, 28, 282, 16);
     public final ListBox heroes = new ListBox(114, 48, 282, 122);
     public final Label noMatch = new Label(118, 56, 274, 9);
@@ -93,9 +94,11 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
         skinPrev.icon = ICON_LEFT;
         skinName.text = tr("fiskcompanions.skin.player");
         skinName.align = 0;
+        skinName.scroll = true;
         skinName.tooltip = new String[] { "Body under the suit.",
             "\u00a77None: see-through, for robots and creatures." };
         skinNext.icon = ICON_RIGHT;
+        skinBrowse.text = tr("gui.fiskcompanions.browse_skins");
         search.flat = true;
         search.placeholder = "Search heroes or packs";
         heroes.rowH = 12;
@@ -124,6 +127,7 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
             skinPrev,
             skinName,
             skinNext,
+            skinBrowse,
             search,
             heroes,
             noMatch,
@@ -174,6 +178,9 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
         skinNext.box(c[4], c[4], c[3], c[5], 0, false);
         skinNext.color = c[20];
         skinNext.flat(c[6], c[11], 0, 0, 0);
+        skinBrowse.box(c[4], c[4], c[3], c[5], 0, false);
+        skinBrowse.color = c[20];
+        skinBrowse.flat(c[6], c[11], 0, 0, 0);
         search.box(c[2], c[2], c[3], 0, 0, false);
         heroes.box(c[2], c[2], c[3], 0, 0, false);
         heroes.color = c[12];

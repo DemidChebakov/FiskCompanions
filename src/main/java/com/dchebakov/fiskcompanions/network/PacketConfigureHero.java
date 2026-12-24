@@ -28,13 +28,13 @@ public class PacketConfigureHero implements IMessage {
     private String heroKey;
     private int alignment;
     private boolean bindToSender;
-    private int skin;
+    private String skin;
 
     public PacketConfigureHero() {}
 
     public PacketConfigureHero(EntityFiskHero hero, String heroKey, Alignment alignment, boolean bindToSender,
         BaseSkin skin) {
-        this.skin = skin.ordinal();
+        this.skin = skin.name();
         this.entityId = hero.getEntityId();
         this.heroKey = heroKey;
         this.alignment = alignment.ordinal();
@@ -47,7 +47,7 @@ public class PacketConfigureHero implements IMessage {
         heroKey = ByteBufUtils.readUTF8String(buf);
         alignment = buf.readByte();
         bindToSender = buf.readBoolean();
-        skin = buf.readByte();
+        skin = ByteBufUtils.readUTF8String(buf);
     }
 
     @Override
@@ -56,7 +56,7 @@ public class PacketConfigureHero implements IMessage {
         ByteBufUtils.writeUTF8String(buf, heroKey);
         buf.writeByte(alignment);
         buf.writeBoolean(bindToSender);
-        buf.writeByte(skin);
+        ByteBufUtils.writeUTF8String(buf, skin);
     }
 
     public static class Handler implements IMessageHandler<PacketConfigureHero, IMessage> {
@@ -88,7 +88,7 @@ public class PacketConfigureHero implements IMessage {
                 hero.setHero(iter);
             }
             hero.setAlignment(Alignment.byId(msg.alignment));
-            hero.setSkin(BaseSkin.byId(msg.skin), player.getCommandSenderName());
+            hero.setSkin(BaseSkin.byName(msg.skin), player.getCommandSenderName());
             if (msg.bindToSender) {
                 hero.setOwnerId(player.getUniqueID());
             }

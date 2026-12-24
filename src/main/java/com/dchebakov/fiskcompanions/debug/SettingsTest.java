@@ -22,6 +22,7 @@ import com.dchebakov.fiskcompanions.FiskCompanions;
 import com.dchebakov.fiskcompanions.compat.fisk.FiskBridge;
 import com.dchebakov.fiskcompanions.entity.Alignment;
 import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
+import com.dchebakov.fiskcompanions.network.PacketSettingsSync;
 import com.dchebakov.fiskcompanions.world.CompanionSettings;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 
@@ -44,12 +45,12 @@ public final class SettingsTest {
 
     /** Set by the server when the client should change the settings through the menu; read on the client thread. */
     private static volatile boolean guiRequest;
-    /** Set by the server when the client should spawn through the gear popup; read on the client thread. */
+    /** Set by the server when the client should spawn with its own health; read on the client thread. */
     private static volatile boolean spawnRequest;
-    /** Random button labels the client saw for hero and villain, set on the client thread. */
+    /** Random button tooltips the client saw for hero and villain, set on the client thread. */
     public static volatile String randomLabels;
-    public static final int GEAR_HEALTH = 150;
-    public static final String GEAR_HERO = "fiskheroes:captain_cold";
+    public static final int SPAWN_HEALTH = 150;
+    public static final String SPAWN_HERO = "fiskheroes:captain_cold";
 
     private final MinecraftServer server;
     private final WorldServer world;
@@ -110,6 +111,8 @@ public final class SettingsTest {
                         !heroSawBefore && !villainSawBefore,
                         String.format("hero saw=%s villain saw=%s", heroSawBefore, villainSawBefore));
                     hero.setHealth(hero.getMaxHealth() / 2.0F);
+                    // Right-clicking the tool sends this; without it the client may not change the settings.
+                    CommonProxy.network.sendTo(PacketSettingsSync.of(player), player);
                     guiRequest = true;
                     phase = 1;
                     ticks = 0;
@@ -161,13 +164,13 @@ public final class SettingsTest {
                     ticks = 0;
                 }
                 break;
-            case 3: // the client spawns Captain Cold as a villain with 150 HP from the gear popup
-                EntityFiskHero gear = findGearSpawn();
-                if (gear != null && gear.ticksExisted > 2) {
-                    checkGearSpawn(gear, s);
+            case 3: // the client spawns Captain Cold as a villain with 150 HP from the Spawn tab
+                EntityFiskHero spawned = findSpawned();
+                if (spawned != null && spawned.ticksExisted > 2) {
+                    checkSpawned(spawned, s);
                     finish();
                 } else if (ticks > 300) {
-                    result("gear popup spawn", false, "no new character arrived");
+                    result("spawn with own health", false, "no new character arrived");
                     finish();
                 }
                 break;
@@ -248,7 +251,7 @@ public final class SettingsTest {
                 oldOk));
     }
 
-    private EntityFiskHero findGearSpawn() {
+    private EntityFiskHero findSpawned() {
         for (Object o : world.loadedEntityList) {
             if (o instanceof EntityFiskHero && o != hero && o != villain && !((EntityFiskHero) o).isDead) {
                 return (EntityFiskHero) o;
@@ -257,23 +260,23 @@ public final class SettingsTest {
         return null;
     }
 
-    /** Custom health from the gear popup beats the world setting, survives a world change and a save. */
-    private void checkGearSpawn(EntityFiskHero e, CompanionSettings s) {
-        boolean spawned = e.getMaxHealth() == GEAR_HEALTH && e.getHealth() == GEAR_HEALTH
+    /** Custom health from the Spawn tab beats the world setting, survives a world change and a save. */
+    private void checkSpawned(EntityFiskHero e, CompanionSettings s) {
+        boolean spawned = e.getMaxHealth() == SPAWN_HEALTH && e.getHealth() == SPAWN_HEALTH
             && e.getAlignment() == Alignment.VILLAIN
             && e.getHeroKey()
-                .equals(GEAR_HERO);
+                .equals(SPAWN_HERO);
         s.setLimits(s.heroRange, s.villainRange, s.heroHealth, 60);
         e.onUpdate();
-        boolean keeps = e.getMaxHealth() == GEAR_HEALTH;
+        boolean keeps = e.getMaxHealth() == SPAWN_HEALTH;
         NBTTagCompound nbt = new NBTTagCompound();
         e.writeEntityToNBT(nbt);
         EntityFiskHero loaded = new EntityFiskHero(world);
         loaded.readEntityFromNBT(nbt);
-        boolean saved = loaded.getCustomHealth() == GEAR_HEALTH;
+        boolean saved = loaded.getCustomHealth() == SPAWN_HEALTH;
         e.setDead();
         result(
-            "gear popup spawn: custom health",
+            "spawn with own health: custom health",
             spawned && keeps && saved,
             String.format(
                 "%s %s %.0f/%.0f, after world villain hp 60: %.0f, saved=%s",

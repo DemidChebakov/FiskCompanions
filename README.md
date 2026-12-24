@@ -72,7 +72,7 @@ or right-click a character with it to change that character.
 
 ### The Hero Spawner
 Hold the Configurator and **right-click** into the air or at the ground. The **Hero Spawner** menu opens with three
-tabs: **Spawn**, **Squads** and **Settings**. **Done** closes it.
+tabs: **Spawn**, **Squads** and **Settings**. **X** or Esc closes it.
 
 **Remove all** (top bar) removes your characters from the world. Click it, then click again within 3 seconds to confirm.
 In singleplayer or Creative it removes every character; on a server it removes yours and unowned ones.
@@ -91,26 +91,19 @@ In singleplayer or Creative it removes every character; on a server it removes y
    - **None**: no body, see-through. Best for robots and creatures (e.g. Ultron), whose suits have their own shape.
 
    The choice is used when you spawn, and it's saved with the character when you add it to a squad.
-5. **Hero / Villain**: which side the character is on.
-6. **- Count +**: how many to spawn at once (1-10).
-7. **Random hero / Random villain**: picks a random character of the chosen side: Random villain gives you a Joker
-   or a Thanos, never Superman. Antiheroes such as Deadpool or Venom can come up on both sides. Press it again for
-   somebody else. With a **Count** above 1, **Spawn** adds that many *different* random characters of the same side.
-   Suits from a heropack the mod doesn't know are only picked if their name matches a known character.
-8. **Spawn**: the characters appear in front of you.
-9. **Gear** (the square button next to Spawn): spawn options. Hover it to see the current choices.
-   - **Bind to me**: heroes you spawn belong to you (they follow and protect you). Villains are never bound.
-   - **Health of the next spawn**: **- / +** set a max health (10-400 HP, Shift = 5 steps) for the characters you
-     spawn with the Spawn button. They keep it even if the world's health setting changes later. **Use world
-     health** goes back to the Settings tab value for that side.
-   - **Suit drop on death** (a slider, like the volume ones): the chance that a character drops its suit when it
-     dies. All the way left is OFF (default), all the way right is 100%. The whole suit drops, each piece 10-40%
-     worn. It counts for characters spawned from then on: each keeps the chance it was spawned with, so characters
-     already in the world don't change. The slider's position is saved with the world; on a server only
-     ops can change it. **Remove all** never drops suits.
-10. **< Squad >**: the arrows choose which squad **Add to squad** puts the selected suit (with its side) into.
-    If that character is already in the squad, a warning appears: **Add** (add it again), **Remove** (take the
-    existing one out) or **x** (do nothing).
+5. **Dice** (next to the search box): picks a random character of the chosen side: with Villain on you get a Joker or a
+   Thanos, never Superman. Antiheroes such as Deadpool or Venom can come up on both sides. Press it again for somebody
+   else. With a **Count** above 1, **Spawn** adds that many *different* random characters of the same side. Suits from
+   a heropack the mod doesn't know are only picked if their name matches a known character.
+6. **Hero / Villain**: which side the character is on.
+7. **Count**: how many to spawn at once (1-10).
+8. **Health**: max health (10-400 HP, Shift-click = 5 steps) for the characters you spawn with the Spawn button. They keep it
+   even if the world's health setting changes later. The small **x** goes back to the Settings tab value for that side.
+9. **Bind to me**: heroes you spawn belong to you (they follow and protect you). Villains are never bound.
+10. **Spawn**: the characters appear in front of you.
+11. **< Squad >**: the arrows choose which squad **Add to squad** puts the selected suit (with its side) into.
+    If that character is already in the squad, a question appears: **Add** (add it again), **Remove** (take the
+    existing one out) or **Cancel**.
 
 #### Squads tab: spawn a whole team with one button
 ![Squads tab](docs/images/spawner-squads.png)
@@ -121,19 +114,24 @@ In singleplayer or Creative it removes every character; on a server it removes y
   - **Villains**: Reverse-Flash, Zoom, Deathstroke, Captain Cold, Doctor Octopus, Crossbones, Savitar
 - Click a squad on the left, then **Spawn squad** spawns everyone in it at once.
 - **New** makes an empty squad; **Delete** removes the selected one. Type in the box under the list to **rename** it.
+- **Bind to me** decides whether the squad's heroes belong to you.
 - Click a member on the right, then **Remove member**, **Hero / Villain** to switch its side, or **Skin** to switch
   its body (Player / Steve / None). Each member shows its skin and side.
 - To add members, go to the **Spawn** tab, pick a suit and side, and press **Add to squad**.
 - Squads are saved on your computer (`config/fiskcompanions-squads.json`), so they work in every world. Members from
   a heropack you don't have installed are shown greyed out and skipped.
 
-#### Settings tab: friendly fire, detection range, health
+#### Settings tab: friendly fire, suit drops, detection range, health, theme
 ![Settings tab](docs/images/spawner-settings.png)
 
 | Setting | OFF (default) | ON |
 |---|---|---|
 | **Characters fight back against players** | You can hit your heroes, but they never turn on you | A character you hit fights you for 30 seconds |
 | **Friendly fire between characters** | Stray hits between characters on the same side (a missed web, a blast) do nothing | They hurt each other and fight back |
+
+**Suit drop on death** decides whether characters drop their suit when they die: **Disabled** (default), **Random** (half
+of them) or **Always**. The whole suit drops, each piece 10-40% worn. It counts for characters spawned from then on; those
+already in the world don't change. **Remove all** never drops suits.
 
 | Setting | Default | Range | What it does |
 |---|---|---|---|
@@ -143,7 +141,12 @@ In singleplayer or Creative it removes every character; on a server it removes y
 Click **-** / **+** to change a value, or Shift-click for 5 steps at once. Characters already in the world update
 straight away.
 
-The settings are saved with the world. In singleplayer you can always change them; on a server only operators can.
+These settings are saved with the world. In singleplayer you can always change them; on a server only operators can.
+
+**Appearance** (scroll down with the mouse wheel) changes the colors of the Hero Spawner and the Hero Configurator:
+**Modern** (default), **Minecraft** (the game's own buttons), **Avengers: Doomsday**, **Stark Industries**, **X-Men**,
+**Spider-Man** or **Invincible**. The theme is yours, not the world's: it is saved on your computer
+(`config/fiskcompanions-theme.txt`) and stays the same in every world and on every server.
 
 ### Change a character that's already there
 Hold the Configurator and **right-click the character**. A smaller window opens where you pick a new suit, its skin
@@ -151,6 +154,10 @@ Hold the Configurator and **right-click the character**. A smaller window opens 
 Creative) can change a character.
 
 ![Hero Configurator](docs/images/configurator.png)
+
+It uses the theme chosen on the Settings tab, here Spider-Man:
+
+![Hero Configurator, Spider-Man theme](docs/images/configurator-theme.png)
 
 ### Give orders
 | What | How |
@@ -316,11 +323,11 @@ reports are in `build/test-results/`. Keep only a couple of heropacks in `run/cl
 
 | Suite | Checks | Time |
 | --- | --- | --- |
-| `menus` | configurator, spawner menu (squad spawn, duplicate warning, Remove all), bow and shield throw, no dropped items, friendly-fire rules, shield blocks, creepers; logs a flight and a speedster race | 35 s |
+| `menus` | configurator, color themes, spawner menu (squad spawn, duplicate warning, Remove all), bow and shield throw, no dropped items, friendly-fire rules, shield blocks, creepers; logs a flight and a speedster race | 35 s |
 | `dimensions` | flight probe (3 flight types; owner idle, 4 jumps, ground fight, owner flying) in all 3 dimensions; Nether tunnels, low ceilings, a ghast; the Ender Dragon with and without an owner | 145 s |
 | `arena` | every loaded suit fights as a villain, plus a lone villain and a guard per round; `arena:1/2` and `arena:2/2` are its halves | 210 s |
-| `roster` | character database, random picks, suit drops, drop slider, random groups | 15 s |
-| `settings` | detection range, health, saving, gear popup | 15 s |
+| `roster` | character database, random picks, suit drops, drop selector, random groups | 15 s |
+| `settings` | detection range, health, saving, health of the next spawn | 15 s |
 | `air` | flier duel, flier against walker, following a fast owner | 75 s |
 | `web` | web swinging and zips | 25 s |
 

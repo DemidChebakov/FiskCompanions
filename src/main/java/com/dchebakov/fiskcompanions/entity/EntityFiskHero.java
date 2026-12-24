@@ -290,7 +290,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
 
     private int appliedRevision = -1;
     private Alignment appliedAlignment;
-    /** Max health chosen in the spawner's gear menu for this character, or 0 to follow the world setting. */
+    /** Max health chosen on the spawner's Spawn tab for this character, or 0 to follow the world setting. */
     private int customHealth;
 
     /** Chance (percent) to drop the suit on death, fixed when the character was spawned; 0 = never. */

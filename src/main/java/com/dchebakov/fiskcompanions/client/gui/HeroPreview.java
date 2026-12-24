@@ -1,11 +1,7 @@
 package com.dchebakov.fiskcompanions.client.gui;
 
-import java.util.List;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -30,21 +26,12 @@ import cpw.mods.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public class HeroPreview {
 
-    public int x, y, w, h;
     private EntityFiskHero entity;
     private String shownKey;
     private float yaw = 20.0F;
     private boolean dragging, userRotated;
     private int dragX;
     private BaseSkin skin = BaseSkin.PLAYER;
-    private GuiButton skinPrev, skinNext;
-
-    public void setBounds(int x, int y, int w, int h) {
-        this.x = x;
-        this.y = y;
-        this.w = w;
-        this.h = h;
-    }
 
     public void show(String heroKey) {
         if (heroKey == null || heroKey.equals(shownKey)) {
@@ -74,25 +61,6 @@ public class HeroPreview {
         }
     }
 
-    /** The "< Skin >" arrows under the preview; the screen adds them to its button list. */
-    public void addSkinButtons(List<GuiButton> buttons, int prevId, int nextId) {
-        buttons.add(skinPrev = new SizedButton(prevId, x, y + h + 2, 14, 14, "<"));
-        buttons.add(skinNext = new SizedButton(nextId, x + w - 14, y + h + 2, 14, 14, ">"));
-    }
-
-    /** Returns true if the button was one of the skin arrows (and switches the skin). */
-    public boolean actionPerformed(GuiButton button) {
-        if (button == skinPrev) {
-            setSkin(skin.previous());
-            return true;
-        }
-        if (button == skinNext) {
-            setSkin(skin.next());
-            return true;
-        }
-        return false;
-    }
-
     public void tick() {
         if (entity != null) {
             entity.tickPreview(); // drives transformation timers and suit renderer animations
@@ -106,13 +74,12 @@ public class HeroPreview {
         return yaw;
     }
 
-    public boolean mouseClicked(int mx, int my, int button) {
-        if (button == 0 && mx >= x && mx < x + w && my >= y && my < y + h) {
+    /** The mouse was pressed on the preview: turn the character while it is held. */
+    public void mousePressed(int mx, int button) {
+        if (button == 0) {
             dragging = true;
             dragX = mx;
-            return true;
         }
-        return false;
     }
 
     public void mouseDragged(int mx) {
@@ -127,52 +94,19 @@ public class HeroPreview {
         dragging = false;
     }
 
-    public void draw(FontRenderer font, float partialTicks) {
-        Gui.drawRect(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF000000);
-        Gui.drawRect(x, y, x + w, y + h, 0xFF2A2A34);
-        drawSmall(
-            font,
-            StatCollector.translateToLocal("gui.fiskcompanions.drag_rotate"),
-            x,
-            y + h - 7,
-            w,
-            0x777777,
-            true);
-        if (skinPrev != null && skinPrev.visible) {
-            String label = StatCollector.translateToLocal(skin.translationKey());
-            font.drawStringWithShadow(
-                font.trimStringToWidth(label, w - 30),
-                x + (w - Math.min(font.getStringWidth(label), w - 30)) / 2,
-                y + h + 5,
-                0xFFFFFF);
-            drawSmall(
-                font,
-                StatCollector.translateToLocal("gui.fiskcompanions.skin_notice"),
-                x,
-                y + h + 19,
-                w,
-                0x999999,
-                false);
-        }
+    /** Draws the character and the hint into a box of the menu. */
+    public void draw(FontRenderer font, int x, int y, int w, int h, float partialTicks) {
         if (entity != null) {
             float size = Math.max(1.0F, Vars.SCALE.get(entity));
             float shownYaw = yaw + (userRotated || dragging ? 0.0F : 1.5F * partialTicks);
-            drawEntity(x + w / 2, y + h - 10, (int) (h * 0.36F / size), shownYaw, entity);
+            drawEntity(x + w / 2, y + h - 11, (int) (Math.min(h * 0.36F, w * 0.46F) / size), shownYaw, entity);
         }
-    }
-
-    /** Text at 3/4 size, wrapped to the given width (centred lines if {@code center}). */
-    private static void drawSmall(FontRenderer font, String text, int x, int y, int w, int color, boolean center) {
+        String hint = StatCollector.translateToLocal("gui.fiskcompanions.drag_rotate");
         float s = 0.75F;
         GL11.glPushMatrix();
+        GL11.glTranslatef(x + (int) ((w - font.getStringWidth(hint) * s) / 2), y + h - 9, 0.0F);
         GL11.glScalef(s, s, 1.0F);
-        int lineY = (int) (y / s);
-        for (Object o : font.listFormattedStringToWidth(text, (int) (w / s))) {
-            String line = (String) o;
-            int lx = center ? (int) ((x + (w - font.getStringWidth(line) * s) / 2) / s) : (int) (x / s);
-            font.drawStringWithShadow(line, lx, lineY, color);
-            lineY += 9;
-        }
+        font.drawStringWithShadow(hint, 0, 0, 0x777777);
         GL11.glPopMatrix();
     }
 

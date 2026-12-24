@@ -2,12 +2,16 @@ package com.dchebakov.fiskcompanions.debug;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
 
+import org.lwjgl.input.Mouse;
+
 import com.dchebakov.fiskcompanions.FiskCompanions;
+import com.dchebakov.fiskcompanions.client.MenuTheme;
 import com.dchebakov.fiskcompanions.client.gui.GuiHeroConfigurator;
 import com.dchebakov.fiskcompanions.client.gui.GuiHeroSpawner;
 import com.dchebakov.fiskcompanions.compat.fisk.FiskBridge;
@@ -17,6 +21,7 @@ import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.relauncher.ReflectionHelper;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -102,22 +107,80 @@ public class ClientSelfTestLauncher {
             shot(mc, "fc-spawner-spawn.png");
             gui.cancelDuplicateForTest();
             gui.setSkinForTest(BaseSkin.PLAYER);
+        } else if (spawnerTicks == 17) {
+            shot(mc, "fc-spawner-tab.png");
             gui.showTab(GuiHeroSpawner.TAB_SQUADS);
         } else if (spawnerTicks == 22) {
             shot(mc, "fc-spawner-squads.png");
             gui.showTab(GuiHeroSpawner.TAB_SETTINGS);
         } else if (spawnerTicks == 29) {
             shot(mc, "fc-spawner-settings.png");
+            int before = gui.settingsScrollForTest();
+            for (int i = 0; i < 5; ++i) wheel(gui, -120);
+            int after = gui.settingsScrollForTest();
+            check("mouse wheel scrolls the Settings tab", before == 0 && after > 0, before + " -> " + after);
+        } else if (spawnerTicks == 31) {
+            String first = gui.getTheme();
+            while (!TEST_THEME.equals(gui.nextThemeForTest()) && !first.equals(gui.getTheme()));
+            MenuTheme.reload(); // from the file, as after a restart
+            checkTheme(mc, "theme saved and shared by both menus");
+        } else if (spawnerTicks == 38) {
+            shot(mc, "fc-spawner-theme.png");
             gui.showTab(GuiHeroSpawner.TAB_SQUADS);
-        } else if (spawnerTicks == 34) {
+        } else if (spawnerTicks == 43) {
             gui.spawnSquadNamed("Avengers");
             spawnerTicks = -1;
         }
     }
 
+    private static final String TEST_THEME = "spiderman";
+    /** Counts up in the world after the one the theme was chosen in; -1 = nothing to check. */
+    private int themeTicks = -1;
+
+    /** The theme chosen in the last world must still be there in this one, in both menus. */
+    private void driveThemeTest(Minecraft mc) {
+        if (themeTicks < 0 || mc.thePlayer == null) {
+            return;
+        }
+        ++themeTicks;
+        if (themeTicks == 20) {
+            MenuTheme.reload();
+            checkTheme(mc, "theme kept in the next world");
+            EntityFiskHero hero = new EntityFiskHero(mc.theWorld);
+            FiskCompanions.proxy.openConfigurator(hero);
+            ((GuiHeroConfigurator) mc.currentScreen).select("fiskheroes:spider_man");
+        } else if (themeTicks == 40) {
+            shot(mc, "fc-configurator-theme.png");
+            mc.displayGuiScreen(null);
+            themeTicks = -1;
+        }
+    }
+
+    private static void checkTheme(Minecraft mc, String name) {
+        String spawner = new GuiHeroSpawner().getTheme();
+        String configurator = new GuiHeroConfigurator(new EntityFiskHero(mc.theWorld)).getTheme();
+        check(name, TEST_THEME.equals(spawner) && TEST_THEME.equals(configurator), spawner + ", " + configurator);
+    }
+
+    private static void check(String name, boolean pass, String details) {
+        FiskCompanions.LOG.info("[gallery] client {}: {} ({})", name, pass ? "PASS" : "FAIL", details);
+    }
+
+    /** Turns the mouse wheel over the middle of the screen: fakes LWJGL's current event, then handles it as usual. */
+    private static void wheel(GuiScreen gui, int amount) {
+        Minecraft mc = Minecraft.getMinecraft();
+        ReflectionHelper.setPrivateValue(Mouse.class, null, mc.displayWidth / 2, "event_x");
+        ReflectionHelper.setPrivateValue(Mouse.class, null, mc.displayHeight / 2, "event_y");
+        ReflectionHelper.setPrivateValue(Mouse.class, null, -1, "eventButton");
+        ReflectionHelper.setPrivateValue(Mouse.class, null, false, "eventState");
+        ReflectionHelper.setPrivateValue(Mouse.class, null, amount, "event_dwheel");
+        gui.handleMouseInput();
+        ReflectionHelper.setPrivateValue(Mouse.class, null, 0, "event_dwheel");
+    }
+
     private int settingsTicks = -1;
 
-    /** {@link SettingsTest}: changes the four value rows through the real Settings tab, with screenshots. */
+    /** {@link SettingsTest}: clicks the four value rows on the real Settings tab, with screenshots. */
     private void driveSettingsTest(Minecraft mc) {
         if (SettingsTest.takeSpawnRequest()) {
             FiskCompanions.proxy.openSpawner();
@@ -151,21 +214,21 @@ public class ClientSelfTestLauncher {
             gui.showTab(GuiHeroSpawner.TAB_SPAWN);
             String hero = gui.randomForTest(Alignment.HERO);
             String villain = gui.randomForTest(Alignment.VILLAIN);
-            SettingsTest.randomLabels = net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(hero) + "|"
-                + net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(villain);
+            SettingsTest.randomLabels = hero + "|" + villain;
         } else if (settingsTicks == 108) {
-            shot(mc, "fc-spawn-tab-gear.png");
-            gui.openSpawnOptionsForTest(SettingsTest.GEAR_HEALTH);
+            gui.setSpawnHealthForTest(SettingsTest.SPAWN_HEALTH);
         } else if (settingsTicks == 115) {
-            shot(mc, "fc-spawn-options.png");
-            gui.spawnForTest(SettingsTest.GEAR_HERO, Alignment.VILLAIN);
+            shot(mc, "fc-spawn-health.png");
+            gui.spawnForTest(SettingsTest.SPAWN_HERO, Alignment.VILLAIN);
             settingsTicks = -1;
         }
     }
 
     private int rosterTicks = -1;
 
-    /** {@link RosterTest}: drags the suit drop slider in the real gear popup, then spawns random groups. */
+    /**
+     * {@link RosterTest}: clicks through the suit drop selector on the real Settings tab, then spawns random groups.
+     */
     private void driveRosterTest(Minecraft mc) {
         int request = RosterTest.takeClientRequest();
         if (request > 0) {
@@ -179,25 +242,26 @@ public class ClientSelfTestLauncher {
         GuiHeroSpawner gui = (GuiHeroSpawner) mc.currentScreen;
         switch (++rosterTicks) {
             case 105:
-                gui.openSpawnOptionsForTest(0);
+                gui.showTab(GuiHeroSpawner.TAB_SPAWN);
                 break;
             case 107:
-                RosterTest.popupTurn = gui.isPopupOpen() ? gui.dragPreviewForTest(10) : 0.0F;
+                RosterTest.previewTurn = gui.dragPreviewForTest(10);
+                gui.showTab(GuiHeroSpawner.TAB_SETTINGS);
                 break;
             case 110:
                 shot(mc, "fc-drop-off.png");
-                RosterTest.sliderValues.add(gui.dragSuitDropForTest(0.1F, 0.5F));
+                RosterTest.dropChances.add(gui.stepSuitDropForTest(true));
                 break;
             case 120:
-                shot(mc, "fc-drop-half.png");
-                RosterTest.sliderValues.add(gui.dragSuitDropForTest(0.5F, 1.0F));
+                shot(mc, "fc-drop-random.png");
+                RosterTest.dropChances.add(gui.stepSuitDropForTest(true));
                 break;
             case 130:
-                shot(mc, "fc-drop-full.png");
-                RosterTest.sliderValues.add(gui.dragSuitDropForTest(0.9F, 0.0F));
+                shot(mc, "fc-drop-always.png");
+                RosterTest.dropChances.add(gui.stepSuitDropForTest(true));
                 break;
             case 140:
-                RosterTest.sliderValues.add(gui.dragSuitDropForTest(0.3F, 0.3F)); // a plain click on the bar
+                RosterTest.dropChances.add(gui.stepSuitDropForTest(false));
                 break;
             case 150:
                 mc.displayGuiScreen(null);
@@ -264,6 +328,7 @@ public class ClientSelfTestLauncher {
             driveSettingsTest(mc);
             driveRosterTest(mc);
             driveJumps(mc);
+            driveThemeTest(mc);
         }
         if (event.phase == TickEvent.Phase.END && mc.theWorld != null && TestQueue.takeNextRequest()) {
             // As "Save and quit to title" does; the next suite gets its own world.
@@ -272,6 +337,7 @@ public class ClientSelfTestLauncher {
             mc.displayGuiScreen(new GuiMainMenu());
             guiTicks = spawnerTicks = removeAllTicks = settingsTicks = rosterTicks = -1;
             launched = false;
+            themeTicks = TEST_THEME.equals(MenuTheme.get()) ? 0 : -1;
             return;
         }
         if (launched || event.phase != TickEvent.Phase.END || !(mc.currentScreen instanceof GuiMainMenu)) {

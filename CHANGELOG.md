@@ -5,9 +5,13 @@ a beta until 1.0.0. Downloads are on the [releases page](https://github.com/Demi
 
 ## [Unreleased] - experimental
 ### Added
-- **Suit drops:** a slider in the gear menu (Spawn tab) sets the chance that a character drops its suit when it dies,
-  from OFF (default) to 100%. The whole suit drops, each piece 10-40% worn. Each character keeps the
-  chance it was spawned with; characters already in the world are not affected.
+- **New look for both menus.** The Hero Spawner and the Hero Configurator share one design, with the selected suit,
+  side, count, health and Bind to me in view at once (the gear menu is gone).
+- **Themes:** Settings tab, Appearance: Modern, Minecraft, Avengers: Doomsday, Stark Industries, X-Men, Spider-Man,
+  Invincible. One theme for both menus, saved on your computer, so it stays when you change worlds.
+- **Suit drops:** Suit drop on death (Settings tab) makes characters drop their suit when they die: Disabled (default),
+  Random (half of them) or Always. The whole suit drops, each piece 10-40% worn. Each character keeps the
+  setting it was spawned with; characters already in the world are not affected.
 - **Random groups:** Random hero / villain with a count above 1 spawns that many different characters.
 
 ### Changed
@@ -16,7 +20,6 @@ a beta until 1.0.0. Downloads are on the [releases page](https://github.com/Demi
   and gadgets (Infinity Stones, Omnitrix, backpacks) are never picked. Before, it picked any suit with a helmet.
 
 ### Fixed
-- The character in the preview box can be turned while the gear menu is open.
 - Killing a character with a Looting weapon could drop single suit pieces or its weapon.
 - **Web zips from far away** (more than about 12 blocks) stopped short of the enemy or flew over it. Now the web pulls
   until the hit. A web that misses is dropped, and the hero tries again sooner.

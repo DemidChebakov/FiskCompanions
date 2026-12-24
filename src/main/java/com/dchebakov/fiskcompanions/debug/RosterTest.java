@@ -53,12 +53,12 @@ public final class RosterTest {
     private static final int TIMEOUT = 400;
     private static final String SUIT = "fiskheroes:captain_america";
 
-    /** 1 = slider, 2 = random heroes, 3 = random villains; read on the client thread. */
+    /** 1 = suit drop selector, 2 = random heroes, 3 = random villains; read on the client thread. */
     private static volatile int clientRequest;
-    /** Degrees the previewed character turned when dragged with the gear popup open; set on the client thread. */
-    static volatile float popupTurn;
-    /** What the slider showed after each drag, added on the client thread. */
-    public static final List<Integer> sliderValues = Collections.synchronizedList(new ArrayList<>());
+    /** Degrees the previewed character turned when dragged; set on the client thread. */
+    static volatile float previewTurn;
+    /** The chance after each click on the suit drop selector, added on the client thread. */
+    public static final List<Integer> dropChances = Collections.synchronizedList(new ArrayList<>());
 
     private final MinecraftServer server;
     private final WorldServer world;
@@ -109,19 +109,15 @@ public final class RosterTest {
         ++ticks;
         if (phase == 1) {
             seenSettings.add(CompanionSettings.get(world).suitDropChance);
-            if (sliderValues.size() == 4 && ticks > 170 || ticks > TIMEOUT) {
-                List<Integer> v = new ArrayList<>(sliderValues);
-                boolean ok = v.size() == 4 && Math.abs(v.get(0) - 50) <= 1
-                    && v.get(1) == 100
-                    && v.get(2) == 0
-                    && Math.abs(v.get(3) - 30) <= 2
-                    && seenSettings.containsAll(v)
-                    && CompanionSettings.get(world).suitDropChance == v.get(3);
+            if (dropChances.size() == 4 && ticks > 170 || ticks > TIMEOUT) {
+                List<Integer> v = new ArrayList<>(dropChances);
+                boolean ok = v.equals(Arrays.asList(50, 100, 0, 100)) && seenSettings.containsAll(v)
+                    && CompanionSettings.get(world).suitDropChance == 100;
                 result(
-                    "slider dragged to 50, 100, 0, clicked at 30",
+                    "suit drop selector: Random, Always, Disabled, back to Always",
                     ok,
-                    "slider " + v + ", server saw " + seenSettings);
-                result("character turns with the gear popup open", Math.abs(popupTurn) > 10.0F, popupTurn + " degrees");
+                    "chances " + v + ", server saw " + seenSettings);
+                result("character turns when dragged", Math.abs(previewTurn) > 10.0F, previewTurn + " degrees");
                 request(2);
             }
         } else {
@@ -271,7 +267,7 @@ public final class RosterTest {
         s.setSuitDropChance(0);
     }
 
-    /** Two characters through the real spawn code, one before and one after the slider moves; both die afterwards. */
+    /** Two characters through the real spawn code, one before and one after the chance changes; both die afterwards. */
     private void checkOnlyNewSpawnsDrop(CompanionSettings s) {
         s.setSuitDropChance(0);
         int before = suitsFromSpawnedBefore(s, 100);

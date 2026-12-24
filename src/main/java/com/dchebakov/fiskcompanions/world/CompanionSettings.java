@@ -25,7 +25,7 @@ public class CompanionSettings extends WorldSavedData {
     public int heroRange = DEFAULT_RANGE, villainRange = DEFAULT_RANGE;
     /** Max health (half-hearts) of heroes / villains. */
     public int heroHealth = DEFAULT_HEALTH, villainHealth = DEFAULT_HEALTH;
-    /** Chance (percent) that a character drops its suit when it dies; 0 = never. */
+    /** Chance (percent) to drop the suit on death that newly spawned characters get; 0 = never. */
     public int suitDropChance;
     /** Bumped on every change, so characters know to re-apply range and health (not saved). */
     public int revision;

@@ -81,5 +81,5 @@ gui.fiskcompanions.random_more=+ %s other random
 gui.fiskcompanions.random_none=No known suits
 gui.fiskcompanions.suit_drop=Suit drop on death: %s%%
 gui.fiskcompanions.suit_drop_off=Suit drop on death: OFF
-gui.fiskcompanions.suit_drop_note=Whole world, pieces 10-40%% worn
+gui.fiskcompanions.suit_drop_note=New spawns only, 10-40%% worn
 gui.fiskcompanions.suit_drop_locked=Only host or ops can change this

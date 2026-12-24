@@ -6,7 +6,8 @@ a beta until 1.0.0. Downloads are on the [releases page](https://github.com/Demi
 ## [Unreleased] - experimental
 ### Added
 - **Suit drops:** a slider in the gear menu (Spawn tab) sets the chance that a character drops its suit when it dies,
-  from OFF (default) to 100%. The whole suit drops, each piece 10-40% worn. Saved with the world.
+  from OFF (default) to 100%. The whole suit drops, each piece 10-40% worn. Each character keeps the
+  chance it was spawned with; characters already in the world are not affected.
 - **Random groups:** Random hero / villain with a count above 1 spawns that many different characters.
 
 ### Changed
@@ -15,7 +16,10 @@ a beta until 1.0.0. Downloads are on the [releases page](https://github.com/Demi
   and gadgets (Infinity Stones, Omnitrix, backpacks) are never picked. Before, it picked any suit with a helmet.
 
 ### Fixed
+- The character in the preview box can be turned while the gear menu is open.
 - Killing a character with a Looting weapon could drop single suit pieces or its weapon.
+- **Web zips from far away** (more than about 12 blocks) stopped short of the enemy or flew over it. Now the web pulls
+  until the hit. A web that misses is dropped, and the hero tries again sooner.
 
 ## [0.3.0] - 2026-12-19
 Web swinging, settings for range and health, spawn options, faster flight and better air fights.

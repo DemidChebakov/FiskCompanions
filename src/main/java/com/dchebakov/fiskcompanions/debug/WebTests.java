@@ -97,6 +97,7 @@ public final class WebTests {
             return;
         }
         ++ticks;
+        clearHostiles();
         try {
             tick();
         } catch (RuntimeException e) {
@@ -219,7 +220,9 @@ public final class WebTests {
         maxHeight = Math.max(maxHeight, mob.posY - cy);
         minHealth = Math.min(minHealth, mob.getHealth());
         if (mob.isEmbedded()) ++embeddedTicks;
-        if (ticks % 10 == 0) {
+        // Every tick of a zip: it is over in about ten, and where it passes the target decides hit or miss.
+        if (ticks % 10 == 0 || scene == 2 && mob.getWeb()
+            .isActive()) {
             FiskCompanions.LOG.info(
                 "[webtest] {} t={} pos=({}, {}, {}) mot=({}, {}, {}) web={} ground={} target={} base=({}, {})",
                 SCENES[scene],
@@ -363,13 +366,17 @@ public final class WebTests {
         return String.format("%.2f", d);
     }
 
-    private void clear() {
+    private void clearHostiles() {
         // Superflat slimes are hostile: an unowned hero would rightly chase them instead of the test's villain.
         for (Object o : new ArrayList<>(world.loadedEntityList)) {
             if (o instanceof net.minecraft.entity.monster.IMob) {
                 ((net.minecraft.entity.Entity) o).setDead();
             }
         }
+    }
+
+    private void clear() {
+        clearHostiles();
         if (mob != null) mob.setDead();
         if (dummy != null) dummy.setDead();
         mob = dummy = null;

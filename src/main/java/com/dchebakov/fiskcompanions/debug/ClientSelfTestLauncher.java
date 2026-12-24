@@ -181,6 +181,9 @@ public class ClientSelfTestLauncher {
             case 105:
                 gui.openSpawnOptionsForTest(0);
                 break;
+            case 107:
+                RosterTest.popupTurn = gui.isPopupOpen() ? gui.dragPreviewForTest(10) : 0.0F;
+                break;
             case 110:
                 shot(mc, "fc-drop-off.png");
                 RosterTest.sliderValues.add(gui.dragSuitDropForTest(0.1F, 0.5F));

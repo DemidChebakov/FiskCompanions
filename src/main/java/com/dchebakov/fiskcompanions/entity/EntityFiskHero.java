@@ -293,6 +293,17 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
     /** Max health chosen in the spawner's gear menu for this character, or 0 to follow the world setting. */
     private int customHealth;
 
+    /** Chance (percent) to drop the suit on death, fixed when the character was spawned; 0 = never. */
+    private int suitDropChance;
+
+    public int getSuitDropChance() {
+        return suitDropChance;
+    }
+
+    public void setSuitDropChance(int percent) {
+        suitDropChance = CompanionSettings.clampPercent(percent);
+    }
+
     public int getCustomHealth() {
         return customHealth;
     }
@@ -743,13 +754,13 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
     private static final float MIN_WEAR = 0.1F, MAX_WEAR = 0.4F;
 
     /**
-     * Drops the whole suit with the world's suit drop chance (spawner, gear menu), each piece 10-40% worn. Replaces
+     * Drops the whole suit with the chance this character was spawned with, each piece 10-40% worn. Replaces
      * vanilla's per-slot drops: those also let a Looting weapon drop pieces and held weapons at a chance of 0. Only
      * called for a real death with the doMobLoot rule on, so Remove all never drops anything.
      */
     @Override
     protected void dropEquipment(boolean recentlyHit, int looting) {
-        if (rand.nextInt(100) >= CompanionSettings.get(worldObj).suitDropChance) {
+        if (rand.nextInt(100) >= suitDropChance) {
             return;
         }
         HeroIteration suit = FiskBridge.lookup(getHeroKey());
@@ -811,6 +822,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         if (customHealth > 0) {
             nbt.setInteger("CustomHealth", customHealth);
         }
+        nbt.setByte("SuitDropChance", (byte) suitDropChance);
     }
 
     @Override
@@ -823,5 +835,6 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         setSitting(nbt.getBoolean("Sitting"));
         setSkin(BaseSkin.byName(nbt.getString("Skin")), nbt.getString("SkinPlayer"));
         setCustomHealth(nbt.getInteger("CustomHealth"));
+        setSuitDropChance(nbt.getByte("SuitDropChance")); // spawned before this existed: 0, never
     }
 }

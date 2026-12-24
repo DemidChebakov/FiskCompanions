@@ -64,8 +64,12 @@ public class WebController {
 
     private static final double ZIP_MIN_DIST = 6.0D;
     private static final int ZIP_MIN_COOLDOWN = 60;
+    /** After a rope that missed the target, the next try may come sooner. */
+    private static final int ZIP_MISS_COOLDOWN = 20;
+    /** Fisk's pull into an entity. After that it lasts only while it still brings the hero closer. */
     private static final int ZIP_ENTITY_PULL_TICKS = 10;
-    private static final int ZIP_BLOCK_PULL_TICKS = 6;
+    private static final int ZIP_ENTITY_MAX_TICKS = 30;
+    private static final int ZIP_STALL_TICKS = 3;
     private static final int ZIP_MAX_TICKS = 30;
     private static final double MAX_ZIP_SPEED = 2.0D;
     /** Following: zip up to an owner standing at least this much higher. */
@@ -84,6 +88,9 @@ public class WebController {
     private int zipCooldown;
     private int nextSearch;
     private int pullTicks;
+    /** Zip into an entity: distance to it one tick ago, and for how many ticks it has not shrunk. */
+    private double zipDist;
+    private int stallTicks;
     /** Owner web travel on: {@code Vars.WEB_SWINGING} set and the utility belt put away, as the player's key does. */
     private boolean travelMode;
     private byte prevBelt;
@@ -454,6 +461,8 @@ public class WebController {
         entry.dispatchSoundAtEntity(hero, SoundTrigger.SHOOT);
         hero.swingItem();
         pullTicks = 0;
+        stallTicks = 0;
+        zipDist = Double.MAX_VALUE;
         if (!"web-zip-up".equals(record)) {
             zipEdge = zipLanding = null;
         }
@@ -473,16 +482,28 @@ public class WebController {
         hero.fallDistance = 0.0F;
         Entity hooked = rope.hookedEntity;
         if (hooked != null) {
-            // Fisk: pulled toward the hooked entity for 10 ticks; hitting it is a collision hit.
-            if (++pullTicks > ZIP_ENTITY_PULL_TICKS || !hooked.isEntityAlive()) {
+            // Fisk: pulled toward the hooked entity for 10 ticks; hitting it is a collision hit. From far away,
+            // or along the ground (friction), 10 ticks end blocks short of it, so the pull goes on while it helps.
+            Vec3 from = centerOf(hero), at = centerOf(hooked);
+            double dist = from.distanceTo(at);
+            stallTicks = dist < zipDist - 0.1D ? 0 : stallTicks + 1;
+            zipDist = dist;
+            ++pullTicks;
+            if (!hooked.isEntityAlive() || pullTicks > ZIP_ENTITY_MAX_TICKS
+                || pullTicks > ZIP_ENTITY_PULL_TICKS && stallTicks >= ZIP_STALL_TICKS) {
                 endRope(false);
                 setState(State.AIR);
                 return;
             }
-            Vec3 from = centerOf(hero), at = centerOf(hooked);
+            // Straight along the rope: sideways speed and gravity would carry the hero past the target.
             Vec3 to = Vec3.createVectorHelper(at.xCoord - from.xCoord, at.yCoord - from.yCoord, at.zCoord - from.zCoord)
                 .normalize();
-            accelerate(to.xCoord * 0.5D, to.yCoord * 0.5D, to.zCoord * 0.5D, MAX_ZIP_SPEED);
+            double along = hero.motionX * to.xCoord + hero.motionY * to.yCoord + hero.motionZ * to.zCoord;
+            double speed = Math.min(Math.max(along, 0.0D) + 0.5D, MAX_ZIP_SPEED);
+            hero.motionX = to.xCoord * speed;
+            hero.motionY = to.yCoord * speed;
+            hero.motionZ = to.zCoord * speed;
+            hero.isAirBorne = true;
             hero.faceEntity(hooked);
             if (collide(hooked)) {
                 endRope(false);
@@ -491,18 +512,8 @@ public class WebController {
             return;
         }
         if (rope.inGround) {
-            ++pullTicks;
             if (zipLanding == null) {
-                // A plain zip to a block (Fisk: five ticks of pull toward it, a little upward).
-                if (pullTicks <= ZIP_BLOCK_PULL_TICKS) {
-                    Vec3 to = Vec3
-                        .createVectorHelper(rope.posX - hero.posX, rope.posY - hero.posY, rope.posZ - hero.posZ)
-                        .normalize();
-                    accelerate(to.xCoord * 0.4D, to.yCoord * 0.4D + 0.15D, to.zCoord * 0.4D, MAX_ZIP_SPEED);
-                } else if (hero.onGround || stateTicks > ZIP_MAX_TICKS) {
-                    endRope(false);
-                    setState(hero.onGround ? State.IDLE : State.AIR);
-                }
+                missZip(); // the target moved out of the way: a pull to the block behind it would fly past it
                 return;
             }
             // Up to a ledge: rise along the face to just above the edge, then over it onto the top.
@@ -528,11 +539,16 @@ public class WebController {
             return;
         }
         if (stateTicks > MISS_TICKS) {
-            hero.getPowers()
-                .record("web-miss");
-            endRope(false);
-            setState(hero.onGround ? State.IDLE : State.AIR);
+            missZip();
         }
+    }
+
+    private void missZip() {
+        hero.getPowers()
+            .record("web-miss");
+        zipCooldown = Math.min(zipCooldown, ZIP_MISS_COOLDOWN);
+        endRope(false);
+        setState(hero.onGround ? State.IDLE : State.AIR);
     }
 
     /**
@@ -652,19 +668,6 @@ public class WebController {
         hero.motionX = hero.motionX * 0.4D + dx / d * v * 0.6D;
         hero.motionY = hero.motionY * 0.4D + dy / d * v * 0.6D + (holdUp ? 0.08D : 0.0D); // against gravity
         hero.motionZ = hero.motionZ * 0.4D + dz / d * v * 0.6D;
-        hero.isAirBorne = true;
-    }
-
-    private void accelerate(double ax, double ay, double az, double max) {
-        hero.motionX += ax;
-        hero.motionY += ay;
-        hero.motionZ += az;
-        double speed = Math.sqrt(sq(hero.motionX) + sq(hero.motionY) + sq(hero.motionZ));
-        if (speed > max) {
-            hero.motionX *= max / speed;
-            hero.motionY *= max / speed;
-            hero.motionZ *= max / speed;
-        }
         hero.isAirBorne = true;
     }
 

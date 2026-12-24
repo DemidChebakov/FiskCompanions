@@ -60,7 +60,7 @@ public class GuiHeroSpawner extends GuiScreen {
     /** Settings value rows: hero range, villain range, hero health, villain health; each has a - and a + button. */
     private static final int BTN_VALUE_LESS = 32, BTN_VALUE_MORE = 36;
     private static final int ROWS = 4;
-    /** Spawn tab gear button and its options popup (Bind to me, per-spawn health, the world's suit drop chance). */
+    /** Spawn tab gear button and its options popup (Bind to me, per-spawn health, suit drop chance). */
     private static final int BTN_GEAR = 40, BTN_POP_BIND = 41, BTN_POP_HP_LESS = 42, BTN_POP_HP_MORE = 43,
         BTN_POP_DEFAULT = 44, BTN_POP_DONE = 45, BTN_POP_DROP = 46;
     private static final int POP_W = 196, POP_H = 170;
@@ -675,6 +675,20 @@ public class GuiHeroSpawner extends GuiScreen {
         count = 1;
     }
 
+    /** Drags across the character box by {@code dx} pixels; returns how far the character turned. */
+    public float dragPreviewForTest(int dx) {
+        int x = preview.x + preview.w / 2, y = preview.y + 60;
+        float before = preview.getYaw();
+        mouseClicked(x, y, 0);
+        mouseClickMove(x + dx, y, 0, 50L);
+        mouseMovedOrUp(x + dx, y, 0);
+        return preview.getYaw() - before;
+    }
+
+    public boolean isPopupOpen() {
+        return popupOpen;
+    }
+
     /** Clicks the suit drop slider at {@code from}, drags it to {@code to} (0-1 along the bar) and lets go. */
     public int dragSuitDropForTest(float from, float to) {
         int y = dropSlider.yPosition + 10;
@@ -756,6 +770,7 @@ public class GuiHeroSpawner extends GuiScreen {
     protected void mouseClicked(int x, int y, int button) {
         super.mouseClicked(x, y, button);
         if (popupOpen) {
+            preview.mouseClicked(x, y, button); // beside the popup: it can still be turned
             return;
         }
         if (tab == TAB_SPAWN) {

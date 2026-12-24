@@ -105,7 +105,8 @@ In singleplayer or Creative it removes every character; on a server it removes y
      health** goes back to the Settings tab value for that side.
    - **Suit drop on death** (a slider, like the volume ones): the chance that a character drops its suit when it
      dies. All the way left is OFF (default), all the way right is 100%. The whole suit drops, each piece 10-40%
-     worn. It counts for every character in the world, is saved with it, and only the singleplayer host or server
+     worn. It counts for characters spawned from then on: each keeps the chance it was spawned with, so characters
+     already in the world don't change. The slider's position is saved with the world; on a server only
      ops can change it. **Remove all** never drops suits.
 10. **< Squad >**: the arrows choose which squad **Add to squad** puts the selected suit (with its side) into.
     If that character is already in the squad, a warning appears: **Add** (add it again), **Remove** (take the
@@ -157,7 +158,7 @@ Creative) can change a character.
 | Stay here / follow me | **Sneak + right-click** your Hero with an **empty hand**. A chat message confirms it |
 | Change suit or side | Right-click the character with the Configurator |
 | Spawn characters or a squad | Right-click anywhere else with the Configurator |
-| Get rid of one | Defeat it, or use **Remove all**. Characters never despawn on their own, and their suits are never dropped |
+| Get rid of one | Defeat it, or use **Remove all**. Characters never despawn on their own, and drop their suit only if spawned with **Suit drop on death** on |
 
 ---
 

@@ -69,6 +69,7 @@ public final class Spawning {
             hero.setSkin(entry.skin, player.getCommandSenderName());
             hero.setHero(iter);
             hero.setCustomHealth(health);
+            hero.setSuitDropChance(CompanionSettings.get(world).suitDropChance);
             world.spawnEntityInWorld(hero);
             ++spawned;
         }

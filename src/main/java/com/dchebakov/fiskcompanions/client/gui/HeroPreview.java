@@ -102,6 +102,10 @@ public class HeroPreview {
         }
     }
 
+    float getYaw() {
+        return yaw;
+    }
+
     public boolean mouseClicked(int mx, int my, int button) {
         if (button == 0 && mx >= x && mx < x + w && my >= y && my < y + h) {
             dragging = true;

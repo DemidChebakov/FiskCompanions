@@ -156,6 +156,10 @@ public final class Gallery {
             startDimensionTests();
             return;
         }
+        // Superflat slimes lure the characters under test away and leave slimeballs behind.
+        for (Object o : new ArrayList<Object>(world.loadedEntityList)) {
+            if (o instanceof net.minecraft.entity.monster.IMob) ((Entity) o).setDead();
+        }
         if (guiTicks >= 0) {
             tickGuiTest();
             return;

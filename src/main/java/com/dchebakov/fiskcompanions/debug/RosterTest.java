@@ -29,10 +29,12 @@ import com.dchebakov.fiskcompanions.CommonProxy;
 import com.dchebakov.fiskcompanions.FiskCompanions;
 import com.dchebakov.fiskcompanions.compat.fisk.FiskBridge;
 import com.dchebakov.fiskcompanions.entity.Alignment;
+import com.dchebakov.fiskcompanions.entity.BaseSkin;
 import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
 import com.dchebakov.fiskcompanions.network.PacketSettingsSync;
 import com.dchebakov.fiskcompanions.world.CharacterRoster;
 import com.dchebakov.fiskcompanions.world.CompanionSettings;
+import com.dchebakov.fiskcompanions.world.Spawning;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -53,6 +55,8 @@ public final class RosterTest {
 
     /** 1 = slider, 2 = random heroes, 3 = random villains; read on the client thread. */
     private static volatile int clientRequest;
+    /** Degrees the previewed character turned when dragged with the gear popup open; set on the client thread. */
+    static volatile float popupTurn;
     /** What the slider showed after each drag, added on the client thread. */
     public static final List<Integer> sliderValues = Collections.synchronizedList(new ArrayList<>());
 
@@ -117,6 +121,7 @@ public final class RosterTest {
                     "slider dragged to 50, 100, 0, clicked at 30",
                     ok,
                     "slider " + v + ", server saw " + seenSettings);
+                result("character turns with the gear popup open", Math.abs(popupTurn) > 10.0F, popupTurn + " degrees");
                 request(2);
             }
         } else {
@@ -212,12 +217,12 @@ public final class RosterTest {
         CompanionSettings s = CompanionSettings.get(world);
         result("off by default", s.suitDropChance == 0, "chance " + s.suitDropChance);
         for (int chance : new int[] { 0, 50, 100 }) {
-            s.setSuitDropChance(chance);
             int kills = 200, dead = 0, drops = 0, partial = 0;
             int minWear = 100, maxWear = 0;
             Set<Integer> wears = new HashSet<>();
             for (int i = 0; i < kills; ++i) {
                 EntityFiskHero e = spawn(i % 2 == 0 ? Alignment.HERO : Alignment.VILLAIN);
+                e.setSuitDropChance(chance);
                 e.attackEntityFrom(DamageSource.causePlayerDamage(player), 100000.0F);
                 if (!e.isEntityAlive()) ++dead;
                 List<EntityItem> items = items();
@@ -248,7 +253,10 @@ public final class RosterTest {
                     minWear,
                     maxWear));
         }
+        checkOnlyNewSpawnsDrop(s);
+        s.setSuitDropChance(100);
         EntityFiskHero removed = spawn(Alignment.HERO);
+        removed.setSuitDropChance(100);
         removed.setDead();
         world.removeEntity(removed);
         boolean removeOk = items().isEmpty();
@@ -261,6 +269,52 @@ public final class RosterTest {
             removeOk && copy.suitDropChance == 100,
             "saved " + copy.suitDropChance);
         s.setSuitDropChance(0);
+    }
+
+    /** Two characters through the real spawn code, one before and one after the slider moves; both die afterwards. */
+    private void checkOnlyNewSpawnsDrop(CompanionSettings s) {
+        s.setSuitDropChance(0);
+        int before = suitsFromSpawnedBefore(s, 100);
+        int after = suitsFromSpawnedBefore(s, 0);
+        EntityFiskHero saved = spawn(Alignment.HERO), loaded = new EntityFiskHero(world);
+        saved.setSuitDropChance(70);
+        NBTTagCompound nbt = new NBTTagCompound();
+        saved.writeEntityToNBT(nbt);
+        loaded.readEntityFromNBT(nbt);
+        int kept = loaded.getSuitDropChance();
+        nbt.removeTag("SuitDropChance"); // a character from an older version
+        loaded.readEntityFromNBT(nbt);
+        saved.setDead();
+        world.removeEntity(saved);
+        result(
+            "only characters spawned with the setting drop suits",
+            before == 0 && after == 4 && kept == 70 && loaded.getSuitDropChance() == 0,
+            String.format(
+                "spawned at 0%% then set to 100%%: %d pieces, spawned at 100%% then set to 0%%: %d, saved %d%%, old save %d%%",
+                before,
+                after,
+                kept,
+                loaded.getSuitDropChance()));
+    }
+
+    /** Spawns a character, changes the setting to {@code then}, kills it; returns how many pieces dropped. */
+    private int suitsFromSpawnedBefore(CompanionSettings s, int then) {
+        Spawning.spawn(
+            player,
+            Collections.singletonList(new Spawning.Entry(SUIT, Alignment.VILLAIN, BaseSkin.STEVE)),
+            false);
+        s.setSuitDropChance(then);
+        for (EntityFiskHero e : characters()) {
+            e.attackEntityFrom(DamageSource.causePlayerDamage(player), 100000.0F);
+            world.removeEntity(e);
+        }
+        int pieces = 0;
+        for (EntityItem item : items()) {
+            ++pieces;
+            item.setDead();
+            world.removeEntity(item);
+        }
+        return pieces;
     }
 
     private EntityFiskHero spawn(Alignment side) {

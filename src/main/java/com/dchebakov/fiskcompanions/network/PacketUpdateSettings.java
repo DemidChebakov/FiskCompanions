@@ -17,18 +17,19 @@ public class PacketUpdateSettings implements IMessage {
 
     private boolean fightBackPlayers;
     private boolean allyFriendlyFire;
-    private int heroRange, villainRange, heroHealth, villainHealth;
+    private int heroRange, villainRange, heroHealth, villainHealth, suitDropChance;
 
     public PacketUpdateSettings() {}
 
     public PacketUpdateSettings(boolean fightBackPlayers, boolean allyFriendlyFire, int heroRange, int villainRange,
-        int heroHealth, int villainHealth) {
+        int heroHealth, int villainHealth, int suitDropChance) {
         this.fightBackPlayers = fightBackPlayers;
         this.allyFriendlyFire = allyFriendlyFire;
         this.heroRange = heroRange;
         this.villainRange = villainRange;
         this.heroHealth = heroHealth;
         this.villainHealth = villainHealth;
+        this.suitDropChance = suitDropChance;
     }
 
     public static boolean canEdit(EntityPlayerMP player) {
@@ -44,6 +45,7 @@ public class PacketUpdateSettings implements IMessage {
         villainRange = buf.readShort();
         heroHealth = buf.readShort();
         villainHealth = buf.readShort();
+        suitDropChance = buf.readByte();
     }
 
     @Override
@@ -54,6 +56,7 @@ public class PacketUpdateSettings implements IMessage {
         buf.writeShort(villainRange);
         buf.writeShort(heroHealth);
         buf.writeShort(villainHealth);
+        buf.writeByte(suitDropChance);
     }
 
     public static class Handler implements IMessageHandler<PacketUpdateSettings, IMessage> {
@@ -68,6 +71,7 @@ public class PacketUpdateSettings implements IMessage {
             CompanionSettings settings = CompanionSettings.get(player.worldObj);
             settings.set(msg.fightBackPlayers, msg.allyFriendlyFire);
             settings.setLimits(msg.heroRange, msg.villainRange, msg.heroHealth, msg.villainHealth);
+            settings.setSuitDropChance(msg.suitDropChance);
             for (Object o : MinecraftServer.getServer()
                 .getConfigurationManager().playerEntityList) {
                 EntityPlayerMP p = (EntityPlayerMP) o;

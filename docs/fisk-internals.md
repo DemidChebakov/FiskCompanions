@@ -178,3 +178,14 @@ SPELLCASTING, EARTHQUAKE, LIGHTNING, CACTUS/SPIKES.
 - Dev test: `-PfcSelftest -PfcAirTest` (`-PfcAirOnly=<scene>`): air-duel, air-vs-ground, follow-speed; writes
   `fiskcompanions-airtest.txt`.
 
+
+## Random characters and suit drops
+- Fisk has no hero/villain flag, so `assets/fiskcompanions/characters.json` holds it: `name`, `side` (`hero`,
+  `villain`, `both`), `aliases` and `suits`. A suit is matched by exact key (`pack:hero/variant`), then `pack:hero`,
+  then by display name (unknown packs). `excluded` lists suits that aren't characters, or that don't work on a mob
+  (sind's Mark 50 / 85 only show the arc reactor). `CharacterRoster` does the matching and picking.
+- To add a heropack: run `-PfcSelftest -PfcRosterTest` with it installed. `fiskcompanions-roster.tsv` lists every loaded
+  suit, and the "every visible suit is known" test names the ones missing from the file.
+- Suit drops: `EntityFiskHero.dropEquipment` replaces vanilla's, whose per-slot check is `rand - looting * 0.01 <
+  chance`, so Looting dropped pieces even at chance 0. Suit pieces have 1024 durability in every pack, and
+  `createArmorStacks` leaves `NeedsUnlock` false, so anyone can wear a dropped suit.

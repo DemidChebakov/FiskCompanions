@@ -95,7 +95,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         getNavigator().setAvoidsWater(false);
         setCanPickUpLoot(false);
         for (int i = 0; i < equipmentDropChances.length; ++i) {
-            equipmentDropChances[i] = 0.0F; // suits never drop
+            equipmentDropChances[i] = 0.0F; // see dropEquipment
         }
 
         tasks.addTask(1, new EntityAISwimming(this));
@@ -737,6 +737,31 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
     protected void fall(float distance) {
         if (!flight.isFlying() && !web.recentlyOnWeb()) {
             super.fall(distance * 0.25F); // suited characters shrug off most falls
+        }
+    }
+
+    private static final float MIN_WEAR = 0.1F, MAX_WEAR = 0.4F;
+
+    /**
+     * Drops the whole suit with the world's suit drop chance (spawner, gear menu), each piece 10-40% worn. Replaces
+     * vanilla's per-slot drops: those also let a Looting weapon drop pieces and held weapons at a chance of 0. Only
+     * called for a real death with the doMobLoot rule on, so Remove all never drops anything.
+     */
+    @Override
+    protected void dropEquipment(boolean recentlyHit, int looting) {
+        if (rand.nextInt(100) >= CompanionSettings.get(worldObj).suitDropChance) {
+            return;
+        }
+        HeroIteration suit = FiskBridge.lookup(getHeroKey());
+        if (suit == null) {
+            return;
+        }
+        for (ItemStack piece : suit.createArmorStacks()) {
+            if (piece != null) {
+                float wear = MIN_WEAR + rand.nextFloat() * (MAX_WEAR - MIN_WEAR);
+                piece.setItemDamage(Math.round(piece.getMaxDamage() * wear));
+                entityDropItem(piece, 0.0F);
+            }
         }
     }
 

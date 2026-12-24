@@ -56,10 +56,17 @@ public final class SelfTest {
     private final Set<String> soloTargets = new TreeSet<>(), guardTargets = new TreeSet<>();
     private final List<Entity> extras = new ArrayList<>();
     private int round;
+    /** Only every {@code parts}-th round, starting at {@code round}: clients can share the arena between them. */
+    private final int parts;
+    private int cellsRun;
     private int ticks;
     private int problems;
+    /** Cells where anyone picked a target; 0 means the arena didn't tick and the run says nothing. */
+    private int fought;
 
-    private SelfTest(MinecraftServer server, boolean stopWhenDone) {
+    private SelfTest(MinecraftServer server, boolean stopWhenDone, int part, int parts) {
+        this.round = part;
+        this.parts = parts;
         this.server = server;
         this.world = server.worldServerForDimension(0);
         this.heroes = FiskBridge.testIterations();
@@ -67,10 +74,14 @@ public final class SelfTest {
     }
 
     public static boolean start(MinecraftServer server, boolean stopWhenDone) {
+        return start(server, stopWhenDone, 0, 1);
+    }
+
+    static boolean start(MinecraftServer server, boolean stopWhenDone, int part, int parts) {
         if (active != null) {
             return false;
         }
-        active = new SelfTest(server, stopWhenDone);
+        active = new SelfTest(server, stopWhenDone, part, parts);
         FMLCommonHandler.instance()
             .bus()
             .register(active);
@@ -216,6 +227,8 @@ public final class SelfTest {
                 c.hero.posY - c.villain.posY);
             report.add(line);
             FiskCompanions.LOG.info("[selftest] {}", line);
+            ++cellsRun;
+            if (!c.villainTargets.isEmpty() || !c.heroTargets.isEmpty()) ++fought;
             for (Entity e : new Entity[] { c.villain, c.hero, c.pig }) {
                 e.setDead();
             }
@@ -244,7 +257,7 @@ public final class SelfTest {
         extras.clear();
         clearStrays();
         cells = null;
-        ++round;
+        round += parts;
         if (round * PER_ROUND >= heroes.size()) {
             finish();
         }
@@ -265,8 +278,13 @@ public final class SelfTest {
             .bus()
             .unregister(this);
         active = null;
-        String summary = String
-            .format("SELFTEST DONE: %d hero iterations, %d cells with a missing suit", heroes.size(), problems);
+        String summary = String.format(
+            "SELFTEST DONE: %s (%d of %d hero iterations, %d cells with a missing suit, %d cells fought)",
+            problems == 0 && fought == cellsRun && cellsRun > 0 ? "PASS" : "FAIL",
+            cellsRun,
+            heroes.size(),
+            problems,
+            fought);
         report.add(0, summary);
         FiskCompanions.LOG.info("[selftest] {}", summary);
         File out = server.getFile("fiskcompanions-selftest.txt");
@@ -279,8 +297,7 @@ public final class SelfTest {
             if (server.isDedicatedServer()) {
                 server.initiateShutdown();
             } else {
-                FMLCommonHandler.instance()
-                    .exitJava(0, false); // integrated test world: the report is written, close the dev client
+                TestQueue.done();
             }
         }
     }

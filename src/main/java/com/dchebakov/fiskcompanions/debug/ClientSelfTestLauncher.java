@@ -163,6 +163,60 @@ public class ClientSelfTestLauncher {
         }
     }
 
+    private int rosterTicks = -1;
+
+    /** {@link RosterTest}: drags the suit drop slider in the real gear popup, then spawns random groups. */
+    private void driveRosterTest(Minecraft mc) {
+        int request = RosterTest.takeClientRequest();
+        if (request > 0) {
+            FiskCompanions.proxy.openSpawner();
+            rosterTicks = request * 100;
+            return;
+        }
+        if (rosterTicks < 0 || !(mc.currentScreen instanceof GuiHeroSpawner)) {
+            return;
+        }
+        GuiHeroSpawner gui = (GuiHeroSpawner) mc.currentScreen;
+        switch (++rosterTicks) {
+            case 105:
+                gui.openSpawnOptionsForTest(0);
+                break;
+            case 110:
+                shot(mc, "fc-drop-off.png");
+                RosterTest.sliderValues.add(gui.dragSuitDropForTest(0.1F, 0.5F));
+                break;
+            case 120:
+                shot(mc, "fc-drop-half.png");
+                RosterTest.sliderValues.add(gui.dragSuitDropForTest(0.5F, 1.0F));
+                break;
+            case 130:
+                shot(mc, "fc-drop-full.png");
+                RosterTest.sliderValues.add(gui.dragSuitDropForTest(0.9F, 0.0F));
+                break;
+            case 140:
+                RosterTest.sliderValues.add(gui.dragSuitDropForTest(0.3F, 0.3F)); // a plain click on the bar
+                break;
+            case 150:
+                mc.displayGuiScreen(null);
+                rosterTicks = -1;
+                break;
+            case 205:
+                gui.spawnRandomForTest(Alignment.HERO, RosterTest.GROUP);
+                rosterTicks = -1;
+                break;
+            case 305:
+                gui.previewRandomForTest(Alignment.VILLAIN, RosterTest.GROUP);
+                break;
+            case 315:
+                shot(mc, "fc-random-villain.png");
+                gui.spawnRandomForTest(Alignment.VILLAIN, RosterTest.GROUP);
+                rosterTicks = -1;
+                break;
+            default:
+                break;
+        }
+    }
+
     private int jumpTicks;
 
     /** The flight probe's "owner jumping" situation: the real client player hops, as a person playing would. */
@@ -205,7 +259,17 @@ public class ClientSelfTestLauncher {
             driveGuiTest(mc);
             driveSpawnerTest(mc);
             driveSettingsTest(mc);
+            driveRosterTest(mc);
             driveJumps(mc);
+        }
+        if (event.phase == TickEvent.Phase.END && mc.theWorld != null && TestQueue.takeNextRequest()) {
+            // As "Save and quit to title" does; the next suite gets its own world.
+            mc.theWorld.sendQuittingDisconnectingPacket();
+            mc.loadWorld(null);
+            mc.displayGuiScreen(new GuiMainMenu());
+            guiTicks = spawnerTicks = removeAllTicks = settingsTicks = rosterTicks = -1;
+            launched = false;
+            return;
         }
         if (launched || event.phase != TickEvent.Phase.END || !(mc.currentScreen instanceof GuiMainMenu)) {
             return;

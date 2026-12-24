@@ -43,9 +43,9 @@ import cpw.mods.fml.common.gameevent.TickEvent;
  */
 public final class DimensionTests {
 
-    private static final int NETHER_TICKS = 400;
-    private static final int END_UNOWNED_TICKS = 500;
-    private static final int END_OWNED_TICKS = 300;
+    /** The Nether scenes end at the first once everyone has done their job, else at the second. */
+    private static final int NETHER_MIN_TICKS = 200, NETHER_TICKS = 400;
+    private static final int END_TICKS = 300;
     private static final int SETTLE_TICKS = 40;
 
     private final MinecraftServer server;
@@ -183,6 +183,12 @@ public final class DimensionTests {
         if (player.dimension != dim) {
             server.getConfigurationManager()
                 .transferPlayerToDimension(player, dim, new NoPortal(target));
+            if (!target.playerEntities.contains(player)) {
+                // Vanilla expects a respawn when leaving the End and doesn't add the player to the new world, which
+                // then has no player and stops ticking entities (the self-test after this ran on frozen mobs).
+                target.spawnEntityInWorld(player);
+                target.updateEntityWithOptionalForce(player, false);
+            }
         }
         player.capabilities.isFlying = false;
         player.sendPlayerAbilities();
@@ -378,7 +384,7 @@ public final class DimensionTests {
                 if (t.firstTargetTick < 0) t.firstTargetTick = ticks;
             }
         }
-        if (ticks < NETHER_TICKS) {
+        if (ticks < NETHER_MIN_TICKS || ticks < NETHER_TICKS && !netherSettled()) {
             return;
         }
         for (Tracked t : tracked) {
@@ -426,6 +432,19 @@ public final class DimensionTests {
         tracked.clear();
         if (ghast != null) ghast.setDead();
         next();
+    }
+
+    /** Every follower is at the owner's side and the ghast was hit: more time would show nothing new. */
+    private boolean netherSettled() {
+        if (ghast != null && ghast.isEntityAlive() && ghast.getHealth() >= ghast.getMaxHealth()) {
+            return false;
+        }
+        for (Tracked t : tracked) {
+            if (!t.role.equals("ghast fight") && !t.mob.isSitting() && t.mob.getDistanceToEntity(player) > 8.0F) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // ---- flight animation probe (each dimension) ----
@@ -547,12 +566,11 @@ public final class DimensionTests {
                 if (t.mob.getDistanceToEntity(dragon) <= 24.0D) ++t.engagedTicks;
             }
         }
-        int length = owned ? END_OWNED_TICKS : END_UNOWNED_TICKS;
-        if (ticks < length && dragon.isEntityAlive()) {
+        if (ticks < END_TICKS && dragon.isEntityAlive()) {
             return;
         }
         for (Tracked t : tracked) {
-            reportEnd(t, owned, length);
+            reportEnd(t, owned);
             t.mob.setDead();
         }
         tracked.clear();
@@ -569,7 +587,7 @@ public final class DimensionTests {
         done();
     }
 
-    private void reportEnd(Tracked t, boolean owned, int length) {
+    private void reportEnd(Tracked t, boolean owned) {
         EntityFiskHero mob = t.mob;
         float lost = dragonStartHp - (dragon.isEntityAlive() ? dragon.getHealth() : 0.0F);
         Map<String, Integer> attacks = new LinkedHashMap<>();

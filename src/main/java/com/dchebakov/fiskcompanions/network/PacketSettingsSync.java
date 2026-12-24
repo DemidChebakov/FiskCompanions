@@ -16,10 +16,10 @@ public class PacketSettingsSync implements IMessage {
     public static volatile boolean clientFightBackPlayers, clientAllyFriendlyFire, clientCanEdit;
     public static volatile int clientHeroRange = CompanionSettings.DEFAULT_RANGE,
         clientVillainRange = CompanionSettings.DEFAULT_RANGE, clientHeroHealth = CompanionSettings.DEFAULT_HEALTH,
-        clientVillainHealth = CompanionSettings.DEFAULT_HEALTH;
+        clientVillainHealth = CompanionSettings.DEFAULT_HEALTH, clientSuitDropChance;
 
     private boolean fightBackPlayers, allyFriendlyFire, canEdit;
-    private int heroRange, villainRange, heroHealth, villainHealth;
+    private int heroRange, villainRange, heroHealth, villainHealth, suitDropChance;
 
     public PacketSettingsSync() {}
 
@@ -33,6 +33,7 @@ public class PacketSettingsSync implements IMessage {
         p.villainRange = s.villainRange;
         p.heroHealth = s.heroHealth;
         p.villainHealth = s.villainHealth;
+        p.suitDropChance = s.suitDropChance;
         return p;
     }
 
@@ -45,6 +46,7 @@ public class PacketSettingsSync implements IMessage {
         villainRange = buf.readShort();
         heroHealth = buf.readShort();
         villainHealth = buf.readShort();
+        suitDropChance = buf.readByte();
     }
 
     @Override
@@ -56,6 +58,7 @@ public class PacketSettingsSync implements IMessage {
         buf.writeShort(villainRange);
         buf.writeShort(heroHealth);
         buf.writeShort(villainHealth);
+        buf.writeByte(suitDropChance);
     }
 
     public static class Handler implements IMessageHandler<PacketSettingsSync, IMessage> {
@@ -69,6 +72,7 @@ public class PacketSettingsSync implements IMessage {
             clientVillainRange = msg.villainRange;
             clientHeroHealth = msg.heroHealth;
             clientVillainHealth = msg.villainHealth;
+            clientSuitDropChance = msg.suitDropChance;
             return null;
         }
     }

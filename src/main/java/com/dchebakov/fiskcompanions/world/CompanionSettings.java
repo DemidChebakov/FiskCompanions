@@ -25,6 +25,8 @@ public class CompanionSettings extends WorldSavedData {
     public int heroRange = DEFAULT_RANGE, villainRange = DEFAULT_RANGE;
     /** Max health (half-hearts) of heroes / villains. */
     public int heroHealth = DEFAULT_HEALTH, villainHealth = DEFAULT_HEALTH;
+    /** Chance (percent) that a character drops its suit when it dies; 0 = never. */
+    public int suitDropChance;
     /** Bumped on every change, so characters know to re-apply range and health (not saved). */
     public int revision;
 
@@ -61,6 +63,11 @@ public class CompanionSettings extends WorldSavedData {
         markDirty();
     }
 
+    public void setSuitDropChance(int percent) {
+        suitDropChance = clampPercent(percent);
+        markDirty();
+    }
+
     public int range(boolean hero) {
         return hero ? heroRange : villainRange;
     }
@@ -77,6 +84,10 @@ public class CompanionSettings extends WorldSavedData {
         return Math.max(MIN_HEALTH, Math.min(MAX_HEALTH, v));
     }
 
+    public static int clampPercent(int v) {
+        return Math.max(0, Math.min(100, v));
+    }
+
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         fightBackPlayers = nbt.getBoolean("FightBackPlayers");
@@ -86,6 +97,7 @@ public class CompanionSettings extends WorldSavedData {
         villainRange = nbt.hasKey("VillainRange") ? clampRange(nbt.getInteger("VillainRange")) : DEFAULT_RANGE;
         heroHealth = nbt.hasKey("HeroHealth") ? clampHealth(nbt.getInteger("HeroHealth")) : DEFAULT_HEALTH;
         villainHealth = nbt.hasKey("VillainHealth") ? clampHealth(nbt.getInteger("VillainHealth")) : DEFAULT_HEALTH;
+        suitDropChance = clampPercent(nbt.getInteger("SuitDropChance")); // older worlds: 0, no drops
         ++revision;
     }
 
@@ -97,5 +109,6 @@ public class CompanionSettings extends WorldSavedData {
         nbt.setInteger("VillainRange", villainRange);
         nbt.setInteger("HeroHealth", heroHealth);
         nbt.setInteger("VillainHealth", villainHealth);
+        nbt.setInteger("SuitDropChance", suitDropChance);
     }
 }

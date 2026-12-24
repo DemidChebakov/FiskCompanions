@@ -331,7 +331,6 @@ public final class SettingsTest {
         FMLCommonHandler.instance()
             .bus()
             .unregister(this);
-        FMLCommonHandler.instance()
-            .exitJava(0, false);
+        TestQueue.done();
     }
 }

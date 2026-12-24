@@ -93,13 +93,20 @@ In singleplayer or Creative it removes every character; on a server it removes y
    The choice is used when you spawn, and it's saved with the character when you add it to a squad.
 5. **Hero / Villain**: which side the character is on.
 6. **- Count +**: how many to spawn at once (1-10).
-7. **Random hero / Random villain**: picks a random suit. The label follows the Hero / Villain button.
+7. **Random hero / Random villain**: picks a random character of the chosen side: Random villain gives you a Joker
+   or a Thanos, never Superman. Antiheroes such as Deadpool or Venom can come up on both sides. Press it again for
+   somebody else. With a **Count** above 1, **Spawn** adds that many *different* random characters of the same side.
+   Suits from a heropack the mod doesn't know are only picked if their name matches a known character.
 8. **Spawn**: the characters appear in front of you.
 9. **Gear** (the square button next to Spawn): spawn options. Hover it to see the current choices.
    - **Bind to me**: heroes you spawn belong to you (they follow and protect you). Villains are never bound.
    - **Health of the next spawn**: **- / +** set a max health (10-400 HP, Shift = 5 steps) for the characters you
      spawn with the Spawn button. They keep it even if the world's health setting changes later. **Use world
      health** goes back to the Settings tab value for that side.
+   - **Suit drop on death** (a slider, like the volume ones): the chance that a character drops its suit when it
+     dies. All the way left is OFF (default), all the way right is 100%. The whole suit drops, each piece 10-40%
+     worn. It counts for every character in the world, is saved with it, and only the singleplayer host or server
+     ops can change it. **Remove all** never drops suits.
 10. **< Squad >**: the arrows choose which squad **Add to squad** puts the selected suit (with its side) into.
     If that character is already in the squad, a warning appears: **Add** (add it again), **Remove** (take the
     existing one out) or **x** (do nothing).
@@ -299,20 +306,28 @@ Heropack zips for dev runs go in `run/client/fiskheroes/`.
 
 ### Self-test
 ```sh
-./gradlew runClient -PfcSelftest
+tools/run-tests.sh                        # every suite, 4 game windows side by side, about 4 minutes
+tools/run-tests.sh dimensions roster      # only these, one window each
+tools/run-tests.sh menus,air arena:1/2    # joined by commas: same window, each suite in its own world
 ```
-Takes about 3-4 minutes. It opens a superflat creative world by itself, checks the configurator GUI, flight, the
-speedster race, bow and shield throwing (and that no item drops), the spawner menu (squad spawn, duplicate warning,
-Remove all), the four friendly-fire rules, Nether and End scenarios (tunnels and low ceilings, a ghast, the Ender
-Dragon) and a flight-smoothness probe in all three dimensions, and then runs every loaded hero through villain-vs-hero,
-villain-vs-animals and guard scenarios (`run/client/fiskcompanions-selftest.txt`), then quits. Keep only a couple of
-heropacks in `run/client/fiskheroes/` to stay within that time.
+Needs about 12 GB of free memory for all four windows. It prints a summary and exits with 1 if anything failed; logs and
+reports are in `build/test-results/`. Keep only a couple of heropacks in `run/client/fiskheroes/` to stay within that time.
 
-Options:
+| Suite | Checks | Time |
+| --- | --- | --- |
+| `menus` | configurator, spawner menu (squad spawn, duplicate warning, Remove all), bow and shield throw, no dropped items, friendly-fire rules, shield blocks, creepers; logs a flight and a speedster race | 35 s |
+| `dimensions` | flight probe (3 flight types; owner idle, 4 jumps, ground fight, owner flying) in all 3 dimensions; Nether tunnels, low ceilings, a ghast; the Ender Dragon with and without an owner | 145 s |
+| `arena` | every loaded suit fights as a villain, plus a lone villain and a guard per round; `arena:1/2` and `arena:2/2` are its halves | 210 s |
+| `roster` | character database, random picks, suit drops, drop slider, random groups | 15 s |
+| `settings` | detection range, health, saving, gear popup | 15 s |
+| `air` | flier duel, flier against walker, following a fast owner | 75 s |
+| `web` | web swinging and zips | 25 s |
+
+Loading the game takes about 45 s per window on top. `./gradlew runClient -PfcSelftest` runs all suites in one window
+(`-PfcSuites=menus,web` picks some), with these options:
 - `-PfcGallery` also saves a screenshot gallery of every hero, five per image (`run/client/screenshots/`, index in
   `run/client/fiskcompanions-gallery.txt`). Slow with many heropacks.
 - `-PfcOnly=iron_man_mk50,secretheroes:hulk` limits the run to heroes whose key contains one of those parts.
-- `-PfcDimOnly` runs only the Nether/End scenarios and the flight probe, then quits.
 - `-PfcTrace=<hero key part>` logs that mob's AI state every second.
 
 In any world, ops can also run `/fcselftest`.

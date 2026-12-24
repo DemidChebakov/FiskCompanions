@@ -2,8 +2,12 @@ package com.dchebakov.fiskcompanions.debug;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.WorldServer;
@@ -31,7 +35,13 @@ final class FlightProbe {
 
     private static final String[] SITUATIONS = { "owner idle", "owner jumping", "fighting a ground target",
         "owner flying" };
-    private static final int[] LENGTH = { 100, 300, 300, 300 };
+    /**
+     * Idle: three times what a take-off needs (10 ticks of reason, 20 on the ground). Jumping: only the time-out, it
+     * ends after {@link #JUMPS} jumps. Flying: one full circle of the owner (176 ticks).
+     */
+    private static final int[] LENGTH = { 60, 200, 300, 180 };
+    /** Jumps the owner must really make, and how long to watch after the last one (a take-off needs 10 ticks). */
+    private static final int JUMPS = 4, AFTER_JUMPS = 20;
     /** "owner flying": the owner circles this high and this wide, at a brisk flying speed. */
     private static final double CIRCLE_HEIGHT = 6.0D, CIRCLE_RADIUS = 7.0D, CIRCLE_SPEED = 0.25D;
     private static final int JUMP_EVERY = 20;
@@ -47,6 +57,8 @@ final class FlightProbe {
     private EntityFiskHero dummy;
     private int situation = -1;
     private int ticks;
+    private int jumps, jumpsDoneAt;
+    private boolean ownerInAir;
 
     private static final class Stats {
 
@@ -57,6 +69,8 @@ final class FlightProbe {
         int timerSign, boostSign, flightStart;
         int takeoffs, shortFlights, varFlips, boostFlips, poseReversals, boostReversals, yawJumps, pitchJumps,
             flyingTicks;
+        /** Targets other than the dummy: the measurement then says nothing about the situation. */
+        final Set<String> strangers = new TreeSet<>();
 
         Stats(String kind, EntityFiskHero mob) {
             this.kind = kind;
@@ -65,6 +79,7 @@ final class FlightProbe {
 
         void reset() {
             takeoffs = shortFlights = varFlips = boostFlips = poseReversals = boostReversals = yawJumps = pitchJumps = flyingTicks = 0;
+            strangers.clear();
             flightStart = mob.ticksExisted;
             // Start from the current state, so a flag already on isn't counted as a flip.
             wasFlying = mob.getFlight()
@@ -128,7 +143,8 @@ final class FlightProbe {
 
     /** Returns true when all situations are done (and everything it spawned is gone). */
     boolean tick() {
-        if (situation < 0 || ticks >= LENGTH[situation]) {
+        if (situation < 0 || ticks >= LENGTH[situation]
+            || situation == 1 && jumps >= JUMPS && ticks >= jumpsDoneAt + AFTER_JUMPS) {
             if (situation >= 0) {
                 finishSituation();
             }
@@ -154,14 +170,32 @@ final class FlightProbe {
             dummy.setHealth(dummy.getMaxHealth());
             dummy.setAttackTarget(null);
         }
+        if (situation == 1) {
+            countJumps();
+        }
+        // Superflat slimes: fighting one while following the owner would be measured as an unsteady flight.
+        for (Object o : new ArrayList<Object>(world.loadedEntityList)) {
+            if (o instanceof IMob) ((Entity) o).setDead();
+        }
         for (Stats s : fliers) {
             sample(s);
         }
         return false;
     }
 
+    private void countJumps() {
+        boolean inAir = player.posY > y + 0.4D;
+        if (ownerInAir && !inAir && ++jumps == JUMPS) {
+            jumpsDoneAt = ticks;
+            jumpInterval = 0;
+        }
+        ownerInAir = inAir;
+    }
+
     private void startSituation() {
         ticks = 0;
+        jumps = 0;
+        ownerInAir = false;
         jumpInterval = situation == 1 ? JUMP_EVERY : 0;
         player.capabilities.isFlying = situation == 3;
         player.sendPlayerAbilities();
@@ -189,6 +223,12 @@ final class FlightProbe {
         EntityFiskHero mob = s.mob;
         if (!mob.isEntityAlive()) {
             return;
+        }
+        if (mob.getAttackTarget() != null && mob.getAttackTarget() != dummy) {
+            s.strangers.add(
+                mob.getAttackTarget()
+                    .getClass()
+                    .getSimpleName());
         }
         boolean flying = mob.getFlight()
             .isFlying();
@@ -239,10 +279,8 @@ final class FlightProbe {
                     pass = s.takeoffs == 0 && s.varFlips == 0;
                     break;
                 case 1:
-                    pass = s.shortFlights == 0 && s.takeoffs <= 1
-                        && s.poseReversals <= 1
-                        && s.boostReversals <= 1
-                        && s.yawJumps <= 2;
+                    // Hopping is no reason to fly at all, and the owner must really have hopped.
+                    pass = jumps >= JUMPS && s.takeoffs == 0 && s.flyingTicks == 0 && s.varFlips == 0;
                     break;
                 case 3:
                     // Flight is right here: be up most of the time (take off at most once), and blend the pose in once.
@@ -255,17 +293,18 @@ final class FlightProbe {
                         && s.pitchJumps <= 2;
                     break;
                 default:
+                    // Each flight blends the boost pose in and out once (n flights: up to 2n - 1 reversals).
                     pass = s.shortFlights == 0 && s.poseReversals <= 2
-                        && s.boostReversals <= 3
+                        && s.boostReversals <= Math.max(3, 2 * s.takeoffs - 1)
                         && s.boostFlips <= 6
                         && s.yawJumps <= 4
                         && s.pitchJumps <= 4;
                     break;
             }
             String line = String.format(
-                "flight probe [%s, %s, %s]: %s (%s flying=%d takeoffs=%d shortFlights=%d flyingVarFlips=%d boostFlips=%d poseReversals=%d boostReversals=%d yawJumps=%d pitchJumps=%d)",
+                "flight probe [%s, %s, %s]: %s (%s flying=%d takeoffs=%d shortFlights=%d flyingVarFlips=%d boostFlips=%d poseReversals=%d boostReversals=%d yawJumps=%d pitchJumps=%d strangers=%s)",
                 where,
-                SITUATIONS[situation],
+                situation == 1 ? SITUATIONS[1] + " x" + jumps : SITUATIONS[situation],
                 s.kind,
                 pass ? "PASS" : "FAIL",
                 s.mob.getHeroKey(),
@@ -277,7 +316,8 @@ final class FlightProbe {
                 s.poseReversals,
                 s.boostReversals,
                 s.yawJumps,
-                s.pitchJumps);
+                s.pitchJumps,
+                s.strangers);
             FiskCompanions.LOG.info("[gallery] {}", line);
             report.accept(line);
         }

@@ -3,6 +3,20 @@
 All notable changes to Fisk Companions. Versions follow [semantic versioning](https://semver.org); every version is
 a beta until 1.0.0. Downloads are on the [releases page](https://github.com/DemidChebakov/FiskCompanions/releases).
 
+## [Unreleased] - experimental
+### Added
+- **Suit drops:** a slider in the gear menu (Spawn tab) sets the chance that a character drops its suit when it dies,
+  from OFF (default) to 100%. The whole suit drops, each piece 10-40% worn. Saved with the world.
+- **Random groups:** Random hero / villain with a count above 1 spawns that many different characters.
+
+### Changed
+- **Random hero / Random villain** now knows who is who. A built-in list of 241 characters (Fisk's own suits and 16
+  heropacks) gives each a side: hero, villain or both. Every character is equally likely, however many suits it has,
+  and gadgets (Infinity Stones, Omnitrix, backpacks) are never picked. Before, it picked any suit with a helmet.
+
+### Fixed
+- Killing a character with a Looting weapon could drop single suit pieces or its weapon.
+
 ## [0.3.0] - 2026-12-19
 Web swinging, settings for range and health, spawn options, faster flight and better air fights.
 

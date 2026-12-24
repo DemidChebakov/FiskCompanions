@@ -41,8 +41,8 @@ public final class Gallery {
 
     private static final int PER_PAGE = 5;
     private static final boolean SHOW_GALLERY = Boolean.getBoolean("fiskcompanions.gallery");
-    /** Dev: {@code -PfcDimOnly} runs only the Nether/End tests (then exits). */
-    public static final boolean DIM_ONLY = Boolean.getBoolean("fiskcompanions.selftest.dimonly");
+    /** The "dimensions" suite: only the Nether/End tests and the flight probe. Otherwise everything but those. */
+    private final boolean dimensionsOnly;
     private boolean dimensionTests;
     private static final int PAGE_TICKS = 80;
     private static final int SHOT_AT = 70;
@@ -82,7 +82,8 @@ public final class Gallery {
     private int ticks;
     private double cx, cy, cz;
 
-    private Gallery(MinecraftServer server, Runnable onDone) {
+    private Gallery(MinecraftServer server, boolean dimensionsOnly, Runnable onDone) {
+        this.dimensionsOnly = dimensionsOnly;
         this.server = server;
         this.world = server.worldServerForDimension(0);
         this.onDone = onDone;
@@ -90,10 +91,10 @@ public final class Gallery {
         heroes.sort(Comparator.comparing((HeroIteration i) -> "fiskheroes".equals(FiskBridge.domain(i))));
     }
 
-    public static void start(MinecraftServer server, Runnable onDone) {
+    static void start(MinecraftServer server, boolean dimensionsOnly, Runnable onDone) {
         FMLCommonHandler.instance()
             .bus()
-            .register(new Gallery(server, onDone));
+            .register(new Gallery(server, dimensionsOnly, onDone));
     }
 
     /** Client side: entity id to open the configurator for, or -1. */
@@ -151,7 +152,7 @@ public final class Gallery {
         if (dimensionTests) {
             return; // DimensionTests ticks itself and calls finish()
         }
-        if (DIM_ONLY) {
+        if (dimensionsOnly) {
             startDimensionTests();
             return;
         }
@@ -682,7 +683,7 @@ public final class Gallery {
         friendlyFireTest();
         shieldTest();
         creeperTest();
-        startDimensionTests();
+        finish();
     }
 
     private void startDimensionTests() {
@@ -865,7 +866,7 @@ public final class Gallery {
         FMLCommonHandler.instance()
             .bus()
             .unregister(this);
-        File out = server.getFile("fiskcompanions-gallery.txt");
+        File out = server.getFile(dimensionsOnly ? "fiskcompanions-dimensions.txt" : "fiskcompanions-gallery.txt");
         try {
             Files.write(out.toPath(), index, StandardCharsets.UTF_8);
         } catch (IOException e) {

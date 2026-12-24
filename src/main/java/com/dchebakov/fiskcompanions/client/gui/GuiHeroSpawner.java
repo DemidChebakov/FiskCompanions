@@ -21,6 +21,7 @@ import com.dchebakov.fiskcompanions.network.PacketRemoveAll;
 import com.dchebakov.fiskcompanions.network.PacketSettingsSync;
 import com.dchebakov.fiskcompanions.network.PacketSpawnHeroes;
 import com.dchebakov.fiskcompanions.network.PacketUpdateSettings;
+import com.dchebakov.fiskcompanions.world.CharacterRoster;
 import com.dchebakov.fiskcompanions.world.CompanionSettings;
 import com.dchebakov.fiskcompanions.world.Spawning;
 import com.fiskmods.heroes.common.hero.HeroIteration;
@@ -59,16 +60,18 @@ public class GuiHeroSpawner extends GuiScreen {
     /** Settings value rows: hero range, villain range, hero health, villain health; each has a - and a + button. */
     private static final int BTN_VALUE_LESS = 32, BTN_VALUE_MORE = 36;
     private static final int ROWS = 4;
-    /** Spawn tab gear button and its options popup (Bind to me, per-spawn health). */
+    /** Spawn tab gear button and its options popup (Bind to me, per-spawn health, the world's suit drop chance). */
     private static final int BTN_GEAR = 40, BTN_POP_BIND = 41, BTN_POP_HP_LESS = 42, BTN_POP_HP_MORE = 43,
-        BTN_POP_DEFAULT = 44, BTN_POP_DONE = 45;
-    private static final int POP_W = 196, POP_H = 132;
+        BTN_POP_DEFAULT = 44, BTN_POP_DONE = 45, BTN_POP_DROP = 46;
+    private static final int POP_W = 196, POP_H = 170;
     private static final String[] ROW_LABELS = { "gui.fiskcompanions.hero_range", "gui.fiskcompanions.villain_range",
         "gui.fiskcompanions.hero_health", "gui.fiskcompanions.villain_health" };
 
     // State that survives reopening the menu during a session.
     private static int tab = TAB_SPAWN;
     private static String lastHero = "";
+    /** Character the Random button picked, or null if the suit was picked by hand. */
+    private static String randomCharacter;
     private static Alignment side = Alignment.HERO;
     private static boolean bind = true;
     private static int count = 1;
@@ -78,6 +81,7 @@ public class GuiHeroSpawner extends GuiScreen {
     private static BaseSkin skin = BaseSkin.PLAYER;
 
     private final HeroListWidget list = new HeroListWidget();
+    private final CharacterRoster roster = new CharacterRoster(list.all);
     private final HeroPreview preview = new HeroPreview();
     private GuiTextField search;
     private GuiTextField squadName;
@@ -86,6 +90,7 @@ public class GuiHeroSpawner extends GuiScreen {
     private final List<GuiButton> settingsButtons = new ArrayList<>();
     private final List<GuiButton> popupButtons = new ArrayList<>();
     private GuiButton sideButton, bindButton, randomButton, gearButton, fightBackButton, friendlyFireButton;
+    private PercentSlider dropSlider;
     private boolean popupOpen;
     private int popX, popY;
     private int left, top, contentTop;
@@ -169,6 +174,17 @@ public class GuiHeroSpawner extends GuiScreen {
         popupButtons.add(new SizedButton(BTN_POP_HP_MORE, popX + POP_W - 28, popY + 56, 20, 18, "+"));
         popupButtons.add(
             new SizedButton(BTN_POP_DEFAULT, popX + 8, popY + 77, pw, 18, tr("gui.fiskcompanions.use_world_health")));
+        popupButtons.add(
+            dropSlider = new PercentSlider(
+                BTN_POP_DROP,
+                popX + 8,
+                popY + 114,
+                pw,
+                v -> v == 0 ? tr("gui.fiskcompanions.suit_drop_off") : tr("gui.fiskcompanions.suit_drop", v),
+                v -> {
+                    PacketSettingsSync.clientSuitDropChance = v;
+                    sendSettings();
+                }));
         popupButtons
             .add(new SizedButton(BTN_POP_DONE, popX + (POP_W - 60) / 2, popY + POP_H - 22, 60, 16, tr("gui.done")));
 
@@ -248,6 +264,8 @@ public class GuiHeroSpawner extends GuiScreen {
         }
         randomButton.displayString = tr(
             side == Alignment.HERO ? "gui.fiskcompanions.random" : "gui.fiskcompanions.random_villain");
+        dropSlider.enabled = PacketSettingsSync.clientCanEdit;
+        dropSlider.setValue(PacketSettingsSync.clientSuitDropChance);
         for (GuiButton b : popupButtons) {
             if (b.id == BTN_POP_DEFAULT) {
                 b.enabled = spawnHealth > 0;
@@ -310,6 +328,7 @@ public class GuiHeroSpawner extends GuiScreen {
                 return;
             case BTN_SIDE:
                 side = side.opposite();
+                randomCharacter = null; // that pick was for the other side
                 break;
             case BTN_BIND:
             case BTN_POP_BIND:
@@ -481,7 +500,8 @@ public class GuiHeroSpawner extends GuiScreen {
                 PacketSettingsSync.clientHeroRange,
                 PacketSettingsSync.clientVillainRange,
                 PacketSettingsSync.clientHeroHealth,
-                PacketSettingsSync.clientVillainHealth));
+                PacketSettingsSync.clientVillainHealth,
+                PacketSettingsSync.clientSuitDropChance));
     }
 
     private int rowY(int row) {
@@ -535,15 +555,16 @@ public class GuiHeroSpawner extends GuiScreen {
         sendSettings();
     }
 
+    /** Shows a random character of the chosen side (another one than last time) in one of its suits. */
     private void pickRandom() {
-        List<HeroIteration> pool = new ArrayList<>();
-        for (HeroIteration iter : list.all) {
-            if (FiskBridge.hasHelmet(iter)) pool.add(iter);
+        List<CharacterRoster.Pick> picks = roster.pick(side, 1, mc.theWorld.rand, randomCharacter);
+        if (picks.isEmpty()) {
+            setStatus(tr("gui.fiskcompanions.random_none"));
+            return;
         }
-        if (pool.isEmpty()) pool.addAll(list.all);
-        if (!pool.isEmpty()) {
-            select(FiskBridge.keyOf(pool.get(mc.theWorld.rand.nextInt(pool.size()))));
-        }
+        CharacterRoster.Pick pick = picks.get(0);
+        select(FiskBridge.keyOf(pick.suit));
+        randomCharacter = pick.character;
     }
 
     private void select(String heroKey) {
@@ -559,8 +580,16 @@ public class GuiHeroSpawner extends GuiScreen {
             return;
         }
         List<Spawning.Entry> entries = new ArrayList<>();
-        for (int i = 0; i < count; ++i) {
-            entries.add(new Spawning.Entry(list.selectedKey, side, skin));
+        entries.add(new Spawning.Entry(list.selectedKey, side, skin));
+        if (randomCharacter != null) {
+            // A random pick with a count is a random group: the previewed character plus other ones.
+            for (CharacterRoster.Pick p : roster.pick(side, count - 1, mc.theWorld.rand, randomCharacter)) {
+                entries.add(new Spawning.Entry(FiskBridge.keyOf(p.suit), side, skin));
+            }
+        } else {
+            while (entries.size() < count) {
+                entries.add(new Spawning.Entry(list.selectedKey, side, skin));
+            }
         }
         CommonProxy.network.sendToServer(new PacketSpawnHeroes(entries, bind, spawnHealth));
         mc.displayGuiScreen(null);
@@ -598,6 +627,7 @@ public class GuiHeroSpawner extends GuiScreen {
     /** Selects a hero and presses Add to squad; returns true if the duplicate warning came up. */
     public boolean addToSquadForTest(String heroKey) {
         list.selectedKey = lastHero = heroKey;
+        randomCharacter = null;
         addToSquad(currentSquad(), heroKey);
         refresh();
         return duplicateKey != null;
@@ -616,6 +646,7 @@ public class GuiHeroSpawner extends GuiScreen {
         actionPerformed(buttonById(BTN_POP_DONE));
         side = newSide;
         count = 1;
+        randomCharacter = null;
         select(heroKey);
         spawnSelected();
     }
@@ -626,6 +657,32 @@ public class GuiHeroSpawner extends GuiScreen {
         refresh();
         actionPerformed(randomButton);
         return randomButton.displayString;
+    }
+
+    /** Closes the gear popup, sets side and count and presses Random. */
+    public void previewRandomForTest(Alignment newSide, int newCount) {
+        popupOpen = false;
+        side = newSide;
+        count = newCount;
+        showTab(TAB_SPAWN);
+        actionPerformed(randomButton);
+    }
+
+    /** As {@link #previewRandomForTest}, then presses Spawn. */
+    public void spawnRandomForTest(Alignment newSide, int newCount) {
+        previewRandomForTest(newSide, newCount);
+        actionPerformed(buttonById(BTN_SPAWN));
+        count = 1;
+    }
+
+    /** Clicks the suit drop slider at {@code from}, drags it to {@code to} (0-1 along the bar) and lets go. */
+    public int dragSuitDropForTest(float from, float to) {
+        int y = dropSlider.yPosition + 10;
+        int end = dropSlider.xPosition + Math.round(to * (dropSlider.width - 1));
+        mouseClicked(dropSlider.xPosition + Math.round(from * (dropSlider.width - 1)), y, 0);
+        dropSlider.drawButton(mc, end, y); // vanilla sliders follow the mouse when drawn
+        mouseMovedOrUp(end, y, 0);
+        return dropSlider.getValue();
     }
 
     /** Answers the duplicate warning with the close (x) button. */
@@ -705,6 +762,7 @@ public class GuiHeroSpawner extends GuiScreen {
             search.mouseClicked(x, y, button);
             if (list.mouseClicked(x, y)) {
                 lastHero = list.selectedKey;
+                randomCharacter = null;
                 preview.show(lastHero);
                 duplicateKey = null;
                 refresh();
@@ -778,7 +836,7 @@ public class GuiHeroSpawner extends GuiScreen {
         if (removeAllArmed > 0 && --removeAllArmed == 0) {
             refresh();
         }
-        if (tab == TAB_SETTINGS) {
+        if (tab == TAB_SETTINGS || popupOpen) {
             refresh(); // the server's answer may arrive after the menu opened
         }
     }
@@ -870,6 +928,15 @@ public class GuiHeroSpawner extends GuiScreen {
             popX + POP_W / 2,
             popY + 99,
             0x888888);
+        String dropNote = tr(
+            PacketSettingsSync.clientCanEdit ? "gui.fiskcompanions.suit_drop_note"
+                : "gui.fiskcompanions.suit_drop_locked");
+        drawCenteredString(
+            fontRendererObj,
+            fontRendererObj.trimStringToWidth(dropNote, POP_W - 8),
+            popX + POP_W / 2,
+            popY + 137,
+            0x888888);
     }
 
     private void drawSpawnTab(int mouseX, int mouseY, float partialTicks) {
@@ -907,6 +974,14 @@ public class GuiHeroSpawner extends GuiScreen {
             HeroIteration iter = FiskBridge.lookup(list.selectedKey);
             String name = iter != null ? FiskBridge.displayName(iter) : "-";
             drawString(fontRendererObj, fontRendererObj.trimStringToWidth(name, W - 288), cx, ty, 0xFFFF55);
+            if (randomCharacter != null && count > 1) {
+                drawString(
+                    fontRendererObj,
+                    tr("gui.fiskcompanions.random_more", count - 1),
+                    cx,
+                    ty + 10,
+                    side == Alignment.HERO ? 0x77DD77 : 0xDD7777);
+            }
         }
     }
 

@@ -17,10 +17,12 @@ import net.minecraft.potion.PotionEffect;
 import com.dchebakov.fiskcompanions.FiskCompanions;
 import com.dchebakov.fiskcompanions.compat.fisk.FiskBridge;
 import com.dchebakov.fiskcompanions.compat.fisk.ability.Abilities;
+import com.dchebakov.fiskcompanions.compat.fisk.ability.Quake;
 import com.dchebakov.fiskcompanions.compat.fisk.ability.ShotAbility;
 import com.dchebakov.fiskcompanions.compat.fisk.ability.ToggleAbility;
 import com.dchebakov.fiskcompanions.entity.Alignment;
 import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
+import com.dchebakov.fiskcompanions.entity.ai.combat.CombatDebug;
 import com.fiskmods.heroes.client.pack.json.sound.SoundTrigger;
 import com.fiskmods.heroes.common.data.var.DataVar;
 import com.fiskmods.heroes.common.data.var.Vars;
@@ -40,26 +42,28 @@ import com.fiskmods.heroes.common.hero.power.PowerProperty;
  */
 public class PowerController {
 
-    private static final int GLOBAL_COOLDOWN = 10;
     private static final int RECENT_HURT_TICKS = 60;
     private static final int HEAL_COOLDOWN = 400;
-    private static final int BEAM_BURST_TICKS = 60;
+    private static final int BEAM_BURST_MIN = 25, BEAM_BURST_MAX = 50;
     private static final double GADGET_MIN_RANGE = 3.0D;
     private static final double GADGET_MAX_RANGE = 24.0D;
     private static final int GADGET_MIN_COOLDOWN = 20;
-    private static final int BEAM_REST_TICKS = 40;
+    private static final int BEAM_REST_TICKS = 80;
 
     private final EntityFiskHero hero;
     private final Map<Modifier, Integer> cooldowns = new HashMap<>();
     private final Map<Modifier, Integer> beamTicks = new HashMap<>();
     private final Map<Equipment, Integer> gadgetCooldowns = new HashMap<>();
-    /** Tick each shot power was last fired, so ready shots take turns instead of the first one always firing. */
-    private final Map<Modifier, Integer> lastFired = new HashMap<>();
     /** Ticks between power hits applied to the Ender Dragon while a beam is on it. */
     private static final int DRAGON_BEAM_INTERVAL = 10;
     /** Modifiers whose port threw on this mob; skipped so one broken pack power doesn't spam the log. */
     private final Set<Modifier> broken = new HashSet<>();
-    private int globalCooldown;
+    private final TeleportController teleport;
+    private final GrabController grab;
+    private final SpellController spells;
+    private Quake quake;
+    private boolean beaming;
+    private int beamLength;
     private int healCooldown;
     private int lastHurtTick = -RECENT_HURT_TICKS;
     /** How often each power was used; read by the self-test and handy when debugging a pack hero. */
@@ -71,14 +75,61 @@ public class PowerController {
 
     public PowerController(EntityFiskHero hero) {
         this.hero = hero;
+        teleport = new TeleportController(hero);
+        grab = new GrabController(hero);
+        spells = new SpellController(hero);
     }
 
     public void record(String what) {
         usage.merge(what, 1, Integer::sum);
+        if (what.equals("dragon-hit")) {
+            hero.getCombat().memory.landed(1.0F, hero.ticksExisted); // no hurt event for the dragon
+        }
+        if (CombatDebug.enabled) {
+            CombatDebug.used(hero, what);
+        }
+    }
+
+    /** Whether a {@link #record} entry is an attack on an opponent, not a toggle, movement or defence. */
+    public static boolean isAttack(String use) {
+        return use.equals("melee") || use.equals("shield_throw")
+            || use.equals("web-zip-target")
+            || use.startsWith("shot:")
+            || use.startsWith("gun:")
+            || use.startsWith("bow:")
+            || use.startsWith("gadget:")
+            || use.startsWith("beam:")
+            || use.startsWith("spell:")
+            || use.equals("grab")
+            || use.startsWith("toggle:") && !use.contains("blade") && !use.contains("punch");
     }
 
     public Map<String, Integer> getUsage() {
         return usage;
+    }
+
+    /** Dev self-test. */
+    public void rechargeTeleportForTest() {
+        teleport.recharge();
+    }
+
+    public GrabController getGrab() {
+        return grab;
+    }
+
+    public void startQuake(Quake quake) {
+        this.quake = quake;
+    }
+
+    /** The fight is over or the opponent changed: nothing half done may carry over. */
+    public void dropTarget() {
+        grab.release();
+        teleport.reset();
+    }
+
+    /** Charging or firing a beam, or holding someone: hands full, no other attacks. */
+    public boolean isBeaming() {
+        return beaming;
     }
 
     public void onHurt() {
@@ -91,10 +142,13 @@ public class PowerController {
             setVar(toggle.var, false);
         }
         setVar(Vars.AIMING, false);
+        dropTarget();
+        spells.reset();
+        quake = null;
+        beaming = false;
         cooldowns.clear();
         beamTicks.clear();
         gadgetCooldowns.clear();
-        lastFired.clear();
         broken.clear();
         triedTransforms.clear();
         keptTransforms.clear();
@@ -107,11 +161,13 @@ public class PowerController {
         gadgetCooldowns.replaceAll((g, t) -> t == Integer.MAX_VALUE ? t : t - 1);
         gadgetCooldowns.values()
             .removeIf(t -> t <= 0);
-        if (globalCooldown > 0) --globalCooldown;
         if (healCooldown > 0) --healCooldown;
+        if (quake != null && !quake.tick()) quake = null;
 
         Hero h = FiskBridge.hero(hero);
         if (h == null) {
+            dropTarget();
+            beaming = false;
             return;
         }
         if (hero.ticksExisted % 20 == 1 && !Boolean.getBoolean("fiskcompanions.nosuitup")) {
@@ -134,18 +190,55 @@ public class PowerController {
         boolean shielding = hero.getShield()
             .isBlocking();
         // No aiming behind a raised shield: some suits (Mk85) disable their shield while aiming.
-        setVar(Vars.AIMING, sees && ranged && dist > 3.0D && !shielding);
+        // A running beam keeps the pose up close too: letting go would cut it off at once for suits that need it.
+        setVar(Vars.AIMING, sees && ranged && (dist > 3.0D || beaming) && !shielding);
 
-        boolean beaming = updateToggles(h, target, dist, sees);
-        beaming |= updateChargedBeam(h, target, dist, sees);
-        if (beaming) {
-            hero.faceEntity(target);
+        Modifier pick = sees && !beaming ? hero.getCombat()
+            .powerToUse() : null;
+        if (pick != null && !readyPowers(h, dist).contains(pick)) {
+            pick = null; // no longer possible: the brain gives up on it soon and picks again
+        }
+        boolean wasBeaming = beaming;
+        beaming = updateToggles(h, target, dist, sees && !shielding, pick);
+        beaming |= updateChargedBeam(h, target, pick);
+        boolean holding = grab.update(target);
+        teleport.update(target);
+        spells.updatePose(
+            sees && hero.getCombat()
+                .isPreparing(Modifier.SPELLCASTING));
+        beaming |= holding;
+        if (!wasBeaming && beaming) {
+            hero.getCombat()
+                .beamStarted();
+        }
+        if (sees && hero.getCombat()
+            .isWindingUp()) {
+            hero.aimAt(target);
+        }
+        if (beaming && !holding) {
+            hero.aimAt(target);
             if (sees && hero.ticksExisted % DRAGON_BEAM_INTERVAL == 0) {
                 hitDragon(target, activeBeam(h), 4.0F);
             }
         }
-        if (sees && !shielding && globalCooldown <= 0 && !fireShot(h, target, dist)) {
+        if (pick == Modifier.EQUIPMENT) {
             useGadget(h, target, dist);
+        } else if (pick == Modifier.TELEPORTATION) {
+            if (teleport.start(target)) {
+                record("teleport");
+            }
+            hero.getCombat()
+                .used(pick.getName(), false);
+        } else if (pick == Modifier.TELEKINESIS && !beaming) {
+            grab.start(target);
+            beaming = true;
+            hero.getCombat()
+                .beamStarted();
+            record("grab");
+        } else if (pick == Modifier.SPELLCASTING && !beaming) {
+            castSpell(target, dist);
+        } else if (pick != null && !beaming) {
+            fireShot(h, target, pick);
         }
         healOwner();
     }
@@ -196,7 +289,7 @@ public class PowerController {
      * {@code BEAM_CHARGING} itself, for any entity. So start a charge when the target is visible and in range, and keep
      * facing it until the beam is done. Returns true while charging or firing.
      */
-    private boolean updateChargedBeam(Hero h, EntityLivingBase target, double dist, boolean sees) {
+    private boolean updateChargedBeam(Hero h, EntityLivingBase target, Modifier pick) {
         ModifierEntry entry = h.getEnabledModifier(hero, Modifier.CHARGED_BEAM);
         boolean charging = Vars.BEAM_CHARGING.get(hero);
         if (entry == null || target == null) {
@@ -206,9 +299,7 @@ public class PowerController {
         if (charging) {
             return true;
         }
-        if (sees && dist <= FiskBridge.prop(entry, PowerProperty.RANGE, 32.0F)
-            && Vars.BEAM_CHARGE.get(hero) <= 0.0F
-            && !cooldowns.containsKey(Modifier.CHARGED_BEAM)) {
+        if (pick == Modifier.CHARGED_BEAM) {
             setVar(Vars.BEAM_CHARGING, true);
             // At least 5 s between beams: a charged beam with big knockback (Hulk's Thunderclap) would otherwise keep
             // every
@@ -221,7 +312,8 @@ public class PowerController {
         return false;
     }
 
-    private boolean updateToggles(Hero h, EntityLivingBase target, double dist, boolean sees) {
+    /** One beam at a time: a beam that is on runs its burst, a new one starts only when it is the {@code pick}. */
+    private boolean updateToggles(Hero h, EntityLivingBase target, double dist, boolean sees, Modifier pick) {
         boolean beaming = false;
         for (ToggleAbility toggle : Abilities.TOGGLES) {
             if (!h.getModifiers()
@@ -233,7 +325,9 @@ public class PowerController {
             if (entry != null && target != null) {
                 switch (toggle.mode) {
                     case BEAM:
-                        want = sees && dist <= toggle.range(entry) && !cooldowns.containsKey(toggle.modifier);
+                        want = sees && dist <= toggle.range(entry)
+                            && !beaming
+                            && (beamTicks.containsKey(toggle.modifier) || toggle.modifier == pick);
                         break;
                     case MELEE:
                         want = dist <= toggle.range(entry);
@@ -246,7 +340,10 @@ public class PowerController {
                 int on = want ? beamTicks.merge(toggle.modifier, 1, Integer::sum) : 0;
                 if (!want) {
                     beamTicks.remove(toggle.modifier);
-                } else if (on > BEAM_BURST_TICKS) {
+                } else if (on == 1) {
+                    beamLength = BEAM_BURST_MIN + hero.getRNG()
+                        .nextInt(BEAM_BURST_MAX - BEAM_BURST_MIN + 1);
+                } else if (on > beamLength) {
                     want = false;
                     beamTicks.remove(toggle.modifier);
                     cooldowns.put(toggle.modifier, BEAM_REST_TICKS);
@@ -261,28 +358,67 @@ public class PowerController {
     }
 
     /**
-     * Fires one ready, in-range shot power: the one used longest ago, so a hero with several (repulsors, energy blasts,
-     * fireballs…) rotates through them instead of always firing whichever is listed first.
+     * Powers that could be used on the target right now: beams, shots and gadgets that are enabled, ready, in range.
      */
-    private boolean fireShot(Hero h, EntityLivingBase target, double dist) {
-        List<ShotAbility> ready = new ArrayList<>();
-        Map<ShotAbility, ModifierEntry> entries = new HashMap<>();
+    public List<Modifier> readyPowers(double dist) {
+        Hero h = FiskBridge.hero(hero);
+        return h != null ? readyPowers(h, dist) : new ArrayList<>();
+    }
+
+    private List<Modifier> readyPowers(Hero h, double dist) {
+        List<Modifier> ready = new ArrayList<>();
+        EntityLivingBase target = hero.getAttackTarget();
+        for (ToggleAbility toggle : Abilities.TOGGLES) {
+            if (toggle.mode == ToggleAbility.Mode.BEAM && !cooldowns.containsKey(toggle.modifier)) {
+                ModifierEntry entry = h.getEnabledModifier(hero, toggle.modifier);
+                if (entry != null && dist <= toggle.range(entry)) {
+                    ready.add(toggle.modifier);
+                }
+            }
+        }
+        ModifierEntry charged = h.getEnabledModifier(hero, Modifier.CHARGED_BEAM);
+        if (charged != null && dist <= FiskBridge.prop(charged, PowerProperty.RANGE, 32.0F)
+            && Vars.BEAM_CHARGE.get(hero) <= 0.0F
+            && !cooldowns.containsKey(Modifier.CHARGED_BEAM)) {
+            ready.add(Modifier.CHARGED_BEAM);
+        }
         for (ShotAbility shot : Abilities.SHOTS) {
-            if (cooldowns.containsKey(shot.modifier) || broken.contains(shot.modifier)) {
+            if (!cooldowns.containsKey(shot.modifier) && !broken.contains(shot.modifier)) {
+                ModifierEntry entry = h.getEnabledModifier(hero, shot.modifier);
+                if (entry != null && target != null && shot.ready(hero, target, entry, dist)) {
+                    ready.add(shot.modifier);
+                }
+            }
+        }
+        if (teleport.ready(target, dist)) ready.add(Modifier.TELEPORTATION);
+        if (grab.ready(target, dist)) ready.add(Modifier.TELEKINESIS);
+        if (!broken.contains(Modifier.SPELLCASTING) && spells.ready(target, dist)) {
+            ready.add(Modifier.SPELLCASTING);
+        }
+        if (!readyGadgets(h, dist).isEmpty()) {
+            ready.add(Modifier.EQUIPMENT);
+        }
+        return ready;
+    }
+
+    private void castSpell(EntityLivingBase target, double dist) {
+        hero.faceEntity(target);
+        try {
+            record("spell:" + spells.cast(target, dist));
+        } catch (RuntimeException e) {
+            broken.add(Modifier.SPELLCASTING);
+            FiskCompanions.LOG.warn("Spell failed for hero {}; disabled on this mob", hero.getHeroKey(), e);
+        }
+        hero.getCombat()
+            .used(Modifier.SPELLCASTING.getName(), false);
+    }
+
+    private void fireShot(Hero h, EntityLivingBase target, Modifier pick) {
+        for (ShotAbility shot : Abilities.SHOTS) {
+            if (shot.modifier != pick) {
                 continue;
             }
             ModifierEntry entry = h.getEnabledModifier(hero, shot.modifier);
-            if (entry != null && dist <= shot.range(entry)) {
-                ready.add(shot);
-                entries.put(shot, entry);
-            }
-        }
-        ready.sort(
-            (a, b) -> Integer.compare(
-                lastFired.getOrDefault(a.modifier, Integer.MIN_VALUE),
-                lastFired.getOrDefault(b.modifier, Integer.MIN_VALUE)));
-        for (ShotAbility shot : ready) {
-            ModifierEntry entry = entries.get(shot);
             hero.faceEntity(target);
             try {
                 shot.fire(hero, target, entry);
@@ -293,16 +429,17 @@ public class PowerController {
                     shot.modifier.getName(),
                     hero.getHeroKey(),
                     e);
-                continue;
+                return;
             }
             record("shot:" + shot.modifier.getName());
-            lastFired.put(shot.modifier, hero.ticksExisted);
             cooldowns.put(shot.modifier, shot.cooldown(entry));
-            globalCooldown = GLOBAL_COOLDOWN;
+            hero.getCombat()
+                .used(
+                    shot.modifier.getName(),
+                    shot.modifier == Modifier.GROUND_SMASH || shot.modifier == Modifier.EARTHQUAKE);
             hitDragon(target, entry, 4.0F);
-            return true;
+            return;
         }
-        return false;
     }
 
     /** The enabled beam power currently switched on (toggle beam or charged beam), for its damage. */
@@ -333,24 +470,8 @@ public class PowerController {
      * spawns the projectile for any entity; Fisk tracks gadget cooldowns client-side per player, so the mob keeps its
      * own per gadget, from the suit's cooldown setting.
      */
-    private boolean useGadget(Hero h, EntityLivingBase target, double dist) {
-        if (dist < GADGET_MIN_RANGE || dist > GADGET_MAX_RANGE) {
-            return false;
-        }
-        ModifierEntry entry = h.getEnabledModifier(hero, Modifier.EQUIPMENT);
-        EquipmentSet set = entry != null ? FiskBridge.prop(entry, PowerProperty.EQUIPMENT, null) : null;
-        if (set == null || set.isEmpty()) {
-            return false;
-        }
-        List<Equipment> ready = new ArrayList<>();
-        for (Equipment gadget : set) {
-            if (gadget.equipmentType != EquipmentType.FISTS && !gadgetCooldowns.containsKey(gadget)) {
-                ready.add(gadget);
-            }
-        }
-        if (ready.isEmpty()) {
-            return false;
-        }
+    private void useGadget(Hero h, EntityLivingBase target, double dist) {
+        List<Equipment> ready = readyGadgets(h, dist);
         Equipment gadget = ready.get(
             hero.getRNG()
                 .nextInt(ready.size()));
@@ -367,14 +488,31 @@ public class PowerController {
         } catch (RuntimeException e) {
             gadgetCooldowns.put(gadget, Integer.MAX_VALUE);
             FiskCompanions.LOG.warn("Gadget {} failed for hero {}; disabled on this mob", name, hero.getHeroKey(), e);
-            return false;
+            return;
         }
         hero.swingItem();
         gadget.dispatchSoundAtEntity(hero, SoundTrigger.USE);
         gadgetCooldowns.put(gadget, Math.max(GADGET_MIN_COOLDOWN, gadget.getMaxCooldown()));
-        globalCooldown = GLOBAL_COOLDOWN;
+        hero.getCombat()
+            .used(Modifier.EQUIPMENT.getName(), false);
         record("gadget:" + name);
-        return true;
+    }
+
+    private List<Equipment> readyGadgets(Hero h, double dist) {
+        List<Equipment> ready = new ArrayList<>();
+        if (dist < GADGET_MIN_RANGE || dist > GADGET_MAX_RANGE) {
+            return ready;
+        }
+        ModifierEntry entry = h.getEnabledModifier(hero, Modifier.EQUIPMENT);
+        EquipmentSet set = entry != null ? FiskBridge.prop(entry, PowerProperty.EQUIPMENT, null) : null;
+        if (set != null) {
+            for (Equipment gadget : set) {
+                if (gadget.equipmentType != EquipmentType.FISTS && !gadgetCooldowns.containsKey(gadget)) {
+                    ready.add(gadget);
+                }
+            }
+        }
+        return ready;
     }
 
     private void healOwner() {

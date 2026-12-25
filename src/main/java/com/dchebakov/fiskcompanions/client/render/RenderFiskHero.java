@@ -10,17 +10,22 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 import com.dchebakov.fiskcompanions.CommonProxy;
 import com.dchebakov.fiskcompanions.entity.BaseSkin;
 import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
 import com.fiskmods.heroes.client.animation.GLProxy;
 import com.fiskmods.heroes.client.model.ModelHelper;
+import com.fiskmods.heroes.client.render.arrow.ArrowRenderer;
 import com.fiskmods.heroes.client.render.item.weapon.RenderItemCapsShield;
+import com.fiskmods.heroes.client.render.item.weapon.RenderItemCompoundBow;
+import com.fiskmods.heroes.common.arrowtype.ArrowType;
 import com.fiskmods.heroes.common.data.var.Vars;
 import com.fiskmods.heroes.common.entity.projectile.EntityWebRope;
 import com.fiskmods.heroes.common.item.weapon.ItemCapsShield;
@@ -51,6 +56,12 @@ public class RenderFiskHero extends RenderBiped {
         if (isBlockingWithShield(entity)) {
             field_82423_g.heldItemRight = field_82425_h.heldItemRight = modelBipedMain.heldItemRight = 0;
         }
+        // As for a player drawing a bow; vanilla clears it again after drawing the character.
+        field_82423_g.aimedBow = field_82425_h.aimedBow = modelBipedMain.aimedBow = isAimingBow(entity);
+    }
+
+    private static boolean isAimingBow(Entity entity) {
+        return entity instanceof EntityFiskHero && ((EntityFiskHero) entity).isAimingBow();
     }
 
     private static boolean isBlockingWithShield(EntityLivingBase entity) {
@@ -67,6 +78,11 @@ public class RenderFiskHero extends RenderBiped {
      */
     @Override
     protected void renderEquippedItems(EntityLiving entity, float partialTicks) {
+        float pull = isAimingBow(entity) ? ((EntityFiskHero) entity).getBowPull(partialTicks) : 0.0F;
+        if (pull > 0.0F) {
+            renderDrawnBow((EntityFiskHero) entity, pull, partialTicks);
+            return;
+        }
         if (!isBlockingWithShield(entity)) {
             super.renderEquippedItems(entity, partialTicks);
             return;
@@ -89,6 +105,72 @@ public class RenderFiskHero extends RenderBiped {
         } finally {
             GL11.glPopMatrix();
         }
+    }
+
+    /**
+     * Fisk's bow renderer bends the bow and pulls the string only for a player using the item. So a drawn bow is put
+     * together here from its own parts: vanilla's and Forge's hand transforms for a full-size item, then the
+     * third-person branch of {@code RenderItemCompoundBow.renderItem} with this character's draw and arrow.
+     */
+    private void renderDrawnBow(EntityFiskHero hero, float pull, float partialTicks) {
+        ItemStack bow = hero.getHeldItem();
+        hero.setCurrentItemOrArmor(0, null);
+        try {
+            super.renderEquippedItems(hero, partialTicks);
+        } finally {
+            hero.setCurrentItemOrArmor(0, bow);
+        }
+        float lineWidth = GL11.glGetFloat(GL11.GL_LINE_WIDTH);
+        GL11.glPushMatrix();
+        try {
+            modelBipedMain.bipedRightArm.postRender(0.0625F);
+            GL11.glTranslatef(-0.0625F, 0.4375F, 0.0625F);
+            func_82422_c();
+            GL11.glScalef(0.625F, -0.625F, 0.625F);
+            GL11.glRotatef(-100.0F, 1.0F, 0.0F, 0.0F);
+            GL11.glRotatef(45.0F, 0.0F, 1.0F, 0.0F);
+            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            // ForgeHooksClient.renderEquippedItem
+            GL11.glEnable(GL12.GL_RESCALE_NORMAL);
+            GL11.glTranslatef(0.0F, -0.3F, 0.0F);
+            GL11.glScalef(1.5F, 1.5F, 1.5F);
+            GL11.glRotatef(50.0F, 0.0F, 1.0F, 0.0F);
+            GL11.glRotatef(335.0F, 0.0F, 0.0F, 1.0F);
+            GL11.glTranslatef(-0.9375F, -0.0625F, 0.0F);
+            // RenderItemCompoundBow.renderItem, EQUIPPED
+            float draw = MathHelper.sin(pull * 1.5F) / 1.5F;
+            float back = 0.625F + MathHelper.sin(1.075F + draw) - 0.9F;
+            float[] top = { 0.0F, 0.15F, 0.17F }, topEnd = { 0.0F, 0.91F - 0.55F * draw, back };
+            float[] bottom = { 0.0F, -1.63125F, 0.05F }, bottomEnd = { 0.0F, -2.3F + 0.55F * draw, back };
+            GL11.glLineWidth(2.0F);
+            GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F);
+            GL11.glRotatef(140.0F, 1.0F, 0.0F, 0.0F);
+            GL11.glTranslatef(-0.035F, 0.4F, -0.68F);
+            GL11.glRotatef(180.0F, 1.0F, 0.0F, 0.0F);
+            GL11.glScalef(-0.4F, -0.4F, -0.4F);
+            RenderItemCompoundBow.drawCables(bow, draw, top, topEnd, bottom, bottomEnd);
+            RenderItemCompoundBow.renderBow(bow, hero, draw);
+            // RenderItemCompoundBow.renderArrow
+            ArrowType<?> arrow = ArrowType.getArrowById(hero.getDrawnArrow());
+            if (arrow != null) {
+                GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F);
+                GL11.glRotatef(90.0F, 0.0F, 0.0F, 1.0F);
+                GL11.glTranslatef((topEnd[1] + bottomEnd[1]) / 2.0F - 0.15F, back + draw * 1.3F, 0.0F);
+                GL11.glScalef(2.3F, 2.3F, 2.3F);
+                GL11.glTranslatef(0.0F, -0.5625F, 0.0F);
+                renderArrow(arrow, hero, partialTicks);
+            }
+        } finally {
+            GL11.glLineWidth(lineWidth);
+            GL11.glDisable(GL12.GL_RESCALE_NORMAL);
+            GL11.glPopMatrix();
+        }
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static void renderArrow(ArrowType arrow, EntityFiskHero hero, float partialTicks) {
+        ArrowRenderer.get(arrow)
+            .render(arrow.getDummyEntity(hero), 0.0D, 0.0D, 0.0D, partialTicks, false);
     }
 
     /** Fisk only scales players in their renderer; apply the synced scale (size manipulation, e.g. Hulk). */
@@ -182,7 +264,7 @@ public class RenderFiskHero extends RenderBiped {
     @Override
     protected int shouldRenderPass(EntityLiving entity, int pass, float partialTicks) {
         int result = super.shouldRenderPass(entity, pass, partialTicks);
-        if (result > 0 && renderPassModel != null && isBlockingWithShield(entity)) {
+        if (result > 0 && renderPassModel != null && (isBlockingWithShield(entity) || isAimingBow(entity))) {
             renderPassModel = new PosedModel(renderPassModel);
         }
         return result;
@@ -208,9 +290,13 @@ public class RenderFiskHero extends RenderBiped {
             float headPitch, float scale) {
             EntityLivingBase living = (EntityLivingBase) entity;
             ItemStack held = posingShieldArm(living);
+            ModelBiped biped = isAimingBow(living) && inner instanceof ModelBiped ? (ModelBiped) inner : null;
+            boolean aimed = biped != null && biped.aimedBow;
+            if (biped != null) biped.aimedBow = true;
             try {
                 inner.render(entity, limbSwing, limbSwingAmount, ageInTicks, headYaw, headPitch, scale);
             } finally {
+                if (biped != null) biped.aimedBow = aimed;
                 restoreHeld(living, held);
             }
         }

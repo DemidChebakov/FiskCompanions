@@ -48,6 +48,8 @@ import com.dchebakov.fiskcompanions.entity.ai.SizeController;
 import com.dchebakov.fiskcompanions.entity.ai.SpeedController;
 import com.dchebakov.fiskcompanions.entity.ai.WeaponController;
 import com.dchebakov.fiskcompanions.entity.ai.WebController;
+import com.dchebakov.fiskcompanions.entity.ai.combat.CombatBrain;
+import com.dchebakov.fiskcompanions.entity.ai.combat.CombatTuning;
 import com.dchebakov.fiskcompanions.item.ItemHeroConfigurator;
 import com.dchebakov.fiskcompanions.world.CompanionSettings;
 import com.fiskmods.heroes.common.data.IDataHolder;
@@ -58,6 +60,7 @@ import com.fiskmods.heroes.common.entity.IHeroTrackedEntity;
 import com.fiskmods.heroes.common.entity.INonBreathing;
 import com.fiskmods.heroes.common.entity.attribute.ArmorAttribute;
 import com.fiskmods.heroes.common.hero.HeroIteration;
+import com.fiskmods.heroes.common.item.weapon.ItemCompoundBow;
 
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -76,9 +79,12 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
     private static final int DW_SKIN = 20;
     private static final int DW_SKIN_PLAYER = 21;
     private static final int DW_BLOCKING = 22;
+    /** Arrow on the drawn bow (its id + 1), 0 = not drawing. */
+    private static final int DW_DRAWN_ARROW = 23;
 
     public final DataContainer data = new DataContainer(DataSyncer.PLAYER);
     private HeroIteration wornSuit;
+    private final CombatBrain combat = new CombatBrain(this);
     private final PowerController powers = new PowerController(this);
     private final FlightController flight = new FlightController(this);
     private final SizeController size = new SizeController(this);
@@ -145,6 +151,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         dataWatcher.addObject(DW_SKIN, BaseSkin.PLAYER.name());
         dataWatcher.addObject(DW_SKIN_PLAYER, "");
         dataWatcher.addObject(DW_BLOCKING, (byte) 0);
+        dataWatcher.addObject(DW_DRAWN_ARROW, (byte) 0);
     }
 
     @Override
@@ -222,6 +229,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         }
         if (isEntityAlive()) {
             wornSuit = FiskBridge.computeWornSuit(this);
+            if (!worldObj.isRemote) brace();
             tickSuitSafely(TickEvent.Phase.START);
         }
         super.onUpdate();
@@ -229,10 +237,13 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
             return;
         }
         data.onUpdate(this);
-        if (!worldObj.isRemote) {
+        if (worldObj.isRemote) {
+            tickBowPose();
+        } else {
             applyWorldSettings();
             restoreSuitIfMissing();
             unstickFromBlocks();
+            combat.update();
             if (!controllersBroken) {
                 try {
                     size.update();
@@ -243,6 +254,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
                     shield.update();
                     powers.update();
                 } catch (RuntimeException e) {
+                    setDrawnArrow(-1);
                     controllersBroken = true; // usually a heropack script that only works on players
                     reportScriptError("powers", e);
                 }
@@ -267,7 +279,55 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
             }
         }
         applyScale();
+        double mx = motionX, my = motionY, mz = motionZ;
         tickSuitSafely(TickEvent.Phase.END);
+        if (!worldObj.isRemote && flight.isFlying()) {
+            // Fisk's flight powers end with a player's hover: falling is slowed, lift is added. On top of the flight
+            // controller's own steering that let fliers climb at will but hardly ever come down.
+            motionX = mx;
+            motionY = my;
+            motionZ = mz;
+        }
+        ownX = motionX;
+        ownY = motionY;
+        ownZ = motionZ;
+    }
+
+    /** A push (blocks per tick) from here on throws a character off its feet; less is jostling. */
+    private static final double HARD_PUSH = 0.2D;
+    /** What is left of the second and of every later push in a row. */
+    private static final double SECOND_PUSH = 0.5D, LATER_PUSH = 0.3D;
+    /** Motion at the end of the last tick; whatever differs at the start of the next came from someone else. */
+    private double ownX, ownY, ownZ;
+    private int lastPush = -1000, pushes;
+
+    /**
+     * The first hit throws a character back in full; hit again before it has recovered, it braces itself. Otherwise
+     * blasts that push hard keep an opponent in the air for the whole fight, unable to do anything. Damage is the same.
+     */
+    private void brace() {
+        double x = motionX - ownX, y = motionY - ownY, z = motionZ - ownZ;
+        if (ticksExisted < 2 || CombatTuning.braceTicks <= 0 || !(x * x + y * y + z * z >= HARD_PUSH * HARD_PUSH)) {
+            return;
+        }
+        pushes = ticksExisted - lastPush <= CombatTuning.braceTicks ? pushes + 1 : 0;
+        lastPush = ticksExisted;
+        if (pushes > 0) {
+            double keep = pushes == 1 ? SECOND_PUSH : LATER_PUSH;
+            motionX = ownX + x * keep;
+            motionY = ownY + y * keep;
+            motionZ = ownZ + z * keep;
+        }
+    }
+
+    /**
+     * Vanilla only advances the arm swing of players and {@code EntityMob}s. Without this a character's first punch
+     * would never end: no punch animation, and opponents would see it swinging at them forever.
+     */
+    @Override
+    public void onLivingUpdate() {
+        updateArmSwingProgress();
+        super.onLivingUpdate();
     }
 
     /**
@@ -286,6 +346,45 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         float yaw = (float) (Math.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F;
         rotationYaw = rotationYawHead = renderYawOffset = yaw;
         rotationPitch = (float) -(Math.atan2(dy, horiz) * 180.0D / Math.PI);
+    }
+
+    /** In a fight on foot the character may walk sideways and backwards; vanilla mobs only walk forwards. */
+    @Override
+    public void moveEntityWithHeading(float strafe, float forward) {
+        if (!worldObj.isRemote && flight.isFlying()) {
+            flyAlong();
+        } else if (!worldObj.isRemote && combat.mover.isSteering()) {
+            super.moveEntityWithHeading(combat.mover.strafe(), combat.mover.forward());
+        } else {
+            super.moveEntityWithHeading(strafe, forward);
+        }
+    }
+
+    /**
+     * Flight moves by the flight controller's motion alone: no gravity, and only sideways drag. Fisk replaces this step
+     * for whoever has its FLYING flag with a player's hover, which lifts but hardly ever sinks; two characters fighting
+     * in the air rose without end that way.
+     */
+    private void flyAlong() {
+        moveEntity(motionX, motionY, motionZ);
+        motionX *= 0.91D;
+        motionZ *= 0.91D;
+        prevLimbSwingAmount = limbSwingAmount;
+        double dx = posX - prevPosX, dz = posZ - prevPosZ;
+        float moved = Math.min(1.0F, MathHelper.sqrt_double(dx * dx + dz * dz) * 4.0F);
+        limbSwingAmount += (moved - limbSwingAmount) * 0.4F;
+        limbSwing += limbSwingAmount;
+    }
+
+    private static final float MAX_AIM_PITCH_STEP = 18.0F;
+
+    /**
+     * Keeps facing {@code target} for a while (a beam, a wind-up, a raised shield): the head turns, it doesn't snap.
+     */
+    public void aimAt(Entity target) {
+        faceEntity(target);
+        float step = rotationPitch - prevRotationPitch; // from what was shown last tick
+        rotationPitch = prevRotationPitch + Math.max(-MAX_AIM_PITCH_STEP, Math.min(MAX_AIM_PITCH_STEP, step));
     }
 
     private int appliedRevision = -1;
@@ -354,6 +453,10 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         return web;
     }
 
+    public CombatBrain getCombat() {
+        return combat;
+    }
+
     public ShieldController getShield() {
         return shield;
     }
@@ -367,6 +470,43 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         if (isBlockingWithItem() != blocking) {
             dataWatcher.updateObject(DW_BLOCKING, (byte) (blocking ? 1 : 0));
         }
+    }
+
+    /** Id of the arrow on the bow the character is drawing, or -1. Synced for the renderer. */
+    public int getDrawnArrow() {
+        return dataWatcher.getWatchableObjectByte(DW_DRAWN_ARROW) - 1;
+    }
+
+    public void setDrawnArrow(int arrowId) {
+        if (getDrawnArrow() != arrowId) {
+            dataWatcher.updateObject(DW_DRAWN_ARROW, (byte) (arrowId + 1));
+        }
+    }
+
+    /** Client: ticks until the string is fully back, and how long the arms stay up after the shot. */
+    private static final float FULL_DRAW_TICKS = 14.0F;
+    private static final int FOLLOW_THROUGH_TICKS = 8;
+    private int drawTicks, bowArmTicks;
+
+    private void tickBowPose() {
+        if (getDrawnArrow() >= 0) {
+            ++drawTicks;
+            bowArmTicks = FOLLOW_THROUGH_TICKS;
+        } else {
+            drawTicks = 0;
+            if (bowArmTicks > 0) --bowArmTicks;
+        }
+    }
+
+    /** Client: arms raised with the bow, drawing or just after the shot. */
+    public boolean isAimingBow() {
+        ItemStack held = getHeldItem();
+        return bowArmTicks > 0 && held != null && held.getItem() instanceof ItemCompoundBow;
+    }
+
+    /** Client: how far the string is pulled back, 0 to 1. */
+    public float getBowPull(float partialTicks) {
+        return drawTicks <= 0 ? 0.0F : Math.min(1.0F, (drawTicks - 1 + partialTicks) / FULL_DRAW_TICKS);
     }
 
     public WeaponController getWeapons() {
@@ -399,6 +539,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         wornSuit = FiskBridge.computeWornSuit(this);
         powers.reset();
         shield.reset();
+        combat.forget();
         web.stop();
         setHealth(getMaxHealth());
     }
@@ -439,6 +580,7 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
             setAttackTarget(null);
             setRevengeTarget(null);
             powers.reset();
+            combat.forget();
         }
     }
 
@@ -580,10 +722,11 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
                 }
         }
         if (!worldObj.isRemote) {
-            shield.onAttacked(source);
+            combat.hurtBy(attacker);
             if (shield.isBlockingWithItem() && getHeldItem() != null) {
                 FiskBridge.Block block = FiskBridge.blockWithItem(this, source, amount, getHeldItem());
                 if (block == FiskBridge.Block.BLOCKED) {
+                    tellBlocked(attacker);
                     if (grudge) {
                         holdGrudge(attacker);
                     }
@@ -593,8 +736,11 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
         }
         try {
             if (!super.attackEntityFrom(source, amount)) {
-                if (grudge && shield.isBlocking()) {
-                    holdGrudge(attacker); // a suit shield blocked it: still counts as an attack
+                if (shield.isBlocking()) {
+                    tellBlocked(attacker);
+                    if (grudge) {
+                        holdGrudge(attacker); // a suit shield blocked it: still counts as an attack
+                    }
                 }
                 return false;
             }
@@ -607,6 +753,12 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
             holdGrudge(attacker);
         }
         return true;
+    }
+
+    private static void tellBlocked(Entity attacker) {
+        if (attacker instanceof EntityFiskHero) {
+            ((EntityFiskHero) attacker).combat.memory.blocked(attacker.ticksExisted);
+        }
     }
 
     private void holdGrudge(Entity attacker) {
@@ -780,6 +932,8 @@ public class EntityFiskHero extends EntityCreature implements IHeroTrackedEntity
     public void setDead() {
         if (!worldObj.isRemote) {
             weapons.discardThrownShield(); // a shield in flight must not drop as a free item
+            powers.getGrab()
+                .release();
         }
         super.setDead();
     }

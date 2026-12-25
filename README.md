@@ -213,9 +213,9 @@ They don't take off just because you jump, and they turn smoothly instead of sna
 near their target on the ground. Under a low ceiling (Nether caves, tunnels) they walk instead of flying into the
 rock.
 
-**Air fights.** When two flying characters fight, they stay low (within about 10 blocks of the ground) and make attack
-runs: dive in, trade blows for a moment, break away to one side while firing their ranged powers, then come round
-again. Against a walking enemy they come down and fight on the ground.
+**Air fights.** When two flying characters fight, they stay around the height where the fight started, wherever that is:
+they circle, close in, trade blows and break away, but don't climb. A strong hit can throw one of them up; it comes
+back down. Against a walking enemy they come down and fight on the ground.
 
 Each suit flies at **its own speed**, as fast as a player in the same suit: cruising and boost speeds come from the
 suit's flight settings. The Atom is slow, Iron Man and Martian Manhunter are fast, and the Anti-Monitor is very fast.
@@ -269,7 +269,8 @@ Found a bug? [Open an issue](https://github.com/DemidChebakov/FiskCompanions/iss
 the game log.
 
 ## Known limitations
-- Some powers aren't used yet: telekinesis, tentacles, teleport, spells, earthquake, lightning.
+- Some powers aren't used: tentacles, shape-shifting, and most spells (duplicates, whip, shockwave, swallowing by the
+  earth): on a character they don't work properly or hit its own side.
 - Transformations a heropack triggers **only** with its own scripted key (not Fisk's standard transformation) can't run
   on a mob. The character then stays in its untransformed look.
 - Ground smash damages and knocks back but doesn't break blocks.
@@ -318,11 +319,11 @@ Heropack zips for dev runs go in `run/client/fiskheroes/`.
 
 ### Self-test
 ```sh
-tools/run-tests.sh                        # every suite, 4 game windows side by side, about 4 minutes
+tools/run-tests.sh                        # every suite but groups, 5 game windows side by side
 tools/run-tests.sh dimensions roster      # only these, one window each
 tools/run-tests.sh menus,air arena:1/2    # joined by commas: same window, each suite in its own world
 ```
-Needs about 12 GB of free memory for all four windows. It prints a summary and exits with 1 if anything failed; logs and
+Needs about 15 GB of free memory for all five windows. It prints a summary and exits with 1 if anything failed; logs and
 reports are in `build/test-results/`. Keep only a couple of heropacks in `run/client/fiskheroes/` to stay within that time.
 
 | Suite | Checks | Time |
@@ -332,8 +333,13 @@ reports are in `build/test-results/`. Keep only a couple of heropacks in `run/cl
 | `arena` | every loaded suit fights as a villain, plus a lone villain and a guard per round; `arena:1/2` and `arena:2/2` are its halves | 210 s |
 | `roster` | character database, random picks, suit drops, drop selector, random groups | 15 s |
 | `settings` | detection range, health, saving, health of the next spawn | 15 s |
-| `air` | flier duel, flier against walker, following a fast owner | 75 s |
+| `air` | flier duels near the ground, 60 blocks up and over the void, flier against walker, following a fast owner | 75 s |
+| `airlong` | one five-minute air fight: it must not climb | 300 s |
+| `scenes` | drawing a bow, dodging, lightning, spikes, earthquake, spells, teleport, telekinesis; nothing stays on when the opponent disappears | 50 s |
 | `web` | web swinging and zips | 25 s |
+| `duels` | two suits fight each other: both keep attacking, no endless shielding, no attack spam, height, distance, movement on foot | 65 s |
+| `senses` | what a character notices: its suit's abilities, arrows flying at it, the opponent's guard and beam charge | 25 s |
+| `groups` | cost of battles with 10, 20 and 40 characters; run it alone, it measures time | 75 s |
 
 Loading the game takes about 45 s per window on top. `./gradlew runClient -PfcSelftest` runs all suites in one window
 (`-PfcSuites=menus,web` picks some), with these options:
@@ -342,7 +348,11 @@ Loading the game takes about 45 s per window on top. `./gradlew runClient -PfcSe
 - `-PfcOnly=iron_man_mk50,secretheroes:hulk` limits the run to heroes whose key contains one of those parts.
 - `-PfcTrace=<hero key part>` logs that mob's AI state every second.
 
-In any world, ops can also run `/fcselftest`.
+`FC_PACKS=<folder> tools/run-tests.sh roster duels` plays with the heropacks of another folder.
+
+In any world, ops can also run `/fcselftest`, and `/fccombat debug on` to log what fighting characters see and remember,
+once a second each (`off` to stop). Reaction times, pauses, guarding and randomness are
+in `config/fiskcompanions-combat.cfg` on the server.
 
 ### How it works
 [docs/fisk-internals.md](docs/fisk-internals.md) covers how a non-player entity becomes a Fisk hero and how each

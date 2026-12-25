@@ -62,8 +62,13 @@ animation and drive motion ourselves, as `EntityIronMan` does.
 - Flight: aim feet at the target's feet, or two fliers out-climb each other.
 
 ## Not yet supported (logged)
-TELEKINESIS, TENTACLES, SHAPE_SHIFTING, TELEPORTATION,
-SPELLCASTING, EARTHQUAKE, LIGHTNING, CACTUS/SPIKES.
+TENTACLES, SHAPE_SHIFTING, and of SPELLCASTING: duplicates (clients can't find a character owner), whip and
+shockwave (hit allies), earth swallowing (no way out).
+
+- Teleportation: never set `Vars.TELEPORT_DEST` on a mob; Fisk's own data sync then crashes the server ("null value in
+  entry"). `TeleportController` keeps its own destination.
+- Telekinesis (`GrabController`), earthquake (`Quake`) and spells (`SpellController`) are our own logic; Fisk's entities
+  are used for the looks.
 
 ## How the powers work in Fisk Companions
 - Toggle powers (heat vision, energy projection, sonic waves, gravity manipulation, blade, charged punch, shield) run
@@ -106,7 +111,8 @@ SPELLCASTING, EARTHQUAKE, LIGHTNING, CACTUS/SPIKES.
 
 ## Shields (v0.2.0)
 - Fisk's `ModifierShield` reads keys only for the client player: `SHIELD_BLOCKING` = use-item key (toggle shields) or
-  the SHIELD key (`isToggle: false`, e.g. Mk50). The mob sets `SHIELD` + `SHIELD_BLOCKING` itself (`ShieldController`).
+  the SHIELD key (`isToggle: false`, e.g. Mk50). The mob sets `SHIELD` + `SHIELD_BLOCKING` itself (`ShieldController`). When to do so is decided by
+  `entity/ai/combat/CombatGuard`.
 - Blocking happens in Fisk's `CommonEntityHandler.onLivingAttack` for any entity: `ShieldHelper.getShieldInfo` (suit
   shield while `SHIELD_BLOCKING`, else the held item) → `canShieldBlock` (coverage relative to the look direction,
   `SHIELD_COOLDOWN`) → `Shield.hit` (shield health, breaks), knockback on melee/fall/explosion, `onShieldHit`, cancel.
@@ -171,11 +177,15 @@ SPELLCASTING, EARTHQUAKE, LIGHTNING, CACTUS/SPIKES.
   `fiskheroes:speeding` and `speed == N` (and super speed only while `fiskheroes:flying`). `SpeedController` keeps
   super speed on while flying: max level past 12 blocks, half level past 6, off closer. `boosted` (0.55) needs the pack's
   own `fiskheroes:dyn/flight_super_boost` key function and is not used.
-- Air fights climbed because every hit lifts the target (vanilla +0.1 Y, Fisk punch knockback) and the attacker aims at
-  the target's feet. Between two companion fliers: engage at most 5 blocks above the ground (ceiling 10, from a 32-block
-  scan down), 30 ticks in contact (or 120 without) then break to a point 9-13 blocks out, turned 30-80 degrees, 1-4
-  higher, and dive again after reaching it or 50 ticks.
-- Dev test: `-PfcSelftest -PfcAirTest` (`-PfcAirOnly=<scene>`): air-duel, air-vs-ground, follow-speed; writes
+- Air fights climbed for two reasons. Each flier took its height from the other's momentary height, and every hit lifts.
+  And Fisk's `moveEntityWithHeading` replaces the movement step of anything with `Vars.FLYING` by a player's hover, and
+  `ModifierFlight.onUpdate` (END phase) slows falling and adds lift: both let a mob rise but hardly sink. Now
+  `EntityFiskHero.flyAlong` moves a flying character by the controller's motion alone (no gravity), motion set by the
+  suit tick is discarded in flight, and `AirMover` fights around a fixed `level`, compared with the opponent's level.
+- Fisk's blasts push hard enough (about 2 blocks up and 8 back) to keep a walker off its feet with one shot every 27
+  ticks. `EntityFiskHero.brace` halves the second push within `braceTicks` and leaves 30 % of later ones.
+- Dev test: `-PfcSelftest -PfcAirTest` (`-PfcAirOnly=<scene>`): air-duel, air-high, air-void, air-vs-ground,
+  follow-speed, air-long; writes
   `fiskcompanions-airtest.txt`.
 
 

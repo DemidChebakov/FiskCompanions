@@ -21,12 +21,25 @@ public final class ShotAbility {
         void fire(EntityLivingBase shooter, EntityLivingBase target, ModifierEntry entry);
     }
 
+    @FunctionalInterface
+    public interface Ready {
+
+        /** Whether it makes sense right now, apart from being enabled, recharged and in range. */
+        boolean test(EntityLivingBase shooter, EntityLivingBase target, ModifierEntry entry, double dist);
+    }
+
     public final Modifier modifier;
+    private final Ready ready;
     private final float defaultRange;
     private final boolean usesRadiusAsRange;
     private final Fire fire;
 
     public ShotAbility(Modifier modifier, float defaultRange, boolean usesRadiusAsRange, Fire fire) {
+        this(modifier, defaultRange, usesRadiusAsRange, fire, (s, t, e, d) -> true);
+    }
+
+    public ShotAbility(Modifier modifier, float defaultRange, boolean usesRadiusAsRange, Fire fire, Ready ready) {
+        this.ready = ready;
         this.modifier = modifier;
         this.defaultRange = defaultRange;
         this.usesRadiusAsRange = usesRadiusAsRange;
@@ -40,6 +53,10 @@ public final class ShotAbility {
     /** The modifier's own cooldown, never faster than twice a second. */
     public int cooldown(ModifierEntry entry) {
         return Math.max(10, FiskBridge.prop(entry, PowerProperty.COOLDOWN_TIME, 20));
+    }
+
+    public boolean ready(EntityLivingBase shooter, EntityLivingBase target, ModifierEntry entry, double dist) {
+        return dist <= range(entry) && ready.test(shooter, target, entry, dist);
     }
 
     public void fire(EntityLivingBase shooter, EntityLivingBase target, ModifierEntry entry) {

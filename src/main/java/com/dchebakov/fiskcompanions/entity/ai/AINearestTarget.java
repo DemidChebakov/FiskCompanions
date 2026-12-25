@@ -15,7 +15,11 @@ public class AINearestTarget extends EntityAITarget {
 
     private final Class<?> type;
     private final IEntitySelector selector;
+    /** With nobody around, look again only after this long: in a big group these searches add up. */
+    private static final int SEARCH_MIN = 5, SEARCH_MAX = 10;
+
     private EntityLivingBase target;
+    private int nextSearch;
 
     public AINearestTarget(EntityCreature owner, Class<?> type, IEntitySelector selector) {
         super(owner, true);
@@ -26,6 +30,12 @@ public class AINearestTarget extends EntityAITarget {
 
     @Override
     public boolean shouldExecute() {
+        if (taskOwner.ticksExisted < nextSearch) {
+            return false;
+        }
+        nextSearch = taskOwner.ticksExisted + SEARCH_MIN
+            + taskOwner.getRNG()
+                .nextInt(SEARCH_MAX - SEARCH_MIN);
         double range = getTargetDistance();
         List<?> list = taskOwner.worldObj
             .selectEntitiesWithinAABB(type, taskOwner.boundingBox.expand(range, range, range), selector);

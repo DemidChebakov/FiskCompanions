@@ -11,6 +11,7 @@ import net.minecraft.util.MathHelper;
 
 import com.dchebakov.fiskcompanions.compat.fisk.FiskBridge;
 import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
+import com.dchebakov.fiskcompanions.entity.ai.combat.AirMover;
 import com.fiskmods.heroes.common.data.var.Vars;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.modifier.Modifier;
@@ -24,25 +25,20 @@ import com.fiskmods.heroes.common.hero.power.PowerProperty;
  */
 public class FlightController {
 
-    private static final double GRAVITY = 0.08D;
+    /** Share of the old speed kept each tick: following someone, and in a fight, where changes take longer. */
+    private static final double KEEP_FOLLOW = 0.6D, KEEP_FIGHT = 0.78D;
+    private static final double MAX_FIGHT_SPEED = 1.3D;
     /**
      * Fisk's player flight reaches about 11x the suit's {@code speed} when cruising (moveFlying, air drag 0.91) and 20x
      * its {@code boostSpeed} when boosting (0.96 retention + 0.99 drag). Companions fly at those speeds, within limits.
      */
     private static final double CRUISE_MULT = 11.0D, BOOST_MULT = 20.0D;
     private static final double MIN_SPEED = 0.3D, MAX_SPEED = 10.0D;
-    /** Fights between companions stay this low above the ground: otherwise knock-ups ratchet both into the sky. */
-    private static final double COMBAT_CEILING = 10.0D;
-    /**
-     * Attack runs aim no higher than this above the ground, so the fight stays in view; break-aways go up to 3 more.
-     */
-    private static final double COMBAT_HEIGHT = 5.0D;
-    /** Attack runs: in contact this long, then break away; break off after this long; how far to break away. */
-    private static final int CONTACT_TICKS = 30, ENGAGE_TICKS = 120, BREAK_TICKS = 50;
-    private static final double BREAK_MIN = 9.0D, BREAK_MAX = 13.0D;
     /** Minimum ticks in the air before landing, and on the ground before taking off again. */
     private static final int MIN_AIR_TICKS = 60;
     private static final int MIN_GROUND_TICKS = 20;
+    private static final int SHOOTING_FLIGHT_TICKS = 120;
+    private static final int TAKE_OFF_TICKS = 10;
     /** Ticks pressed against a wall before giving up on flying there and walking (path-finding) instead. */
     private static final int BLOCKED_TICKS = 15;
     /** After landing because of a wall, stay on the ground this long unless the goal is in the air. */
@@ -55,6 +51,7 @@ public class FlightController {
     private static final double MIN_HOVER = 1.2D;
     /** Boost pose (sprinting) on beyond this distance and off below the other, so it doesn't flip at one threshold. */
     private static final double BOOST_ON = 8.0D, BOOST_OFF = 5.0D;
+    private static final double FIGHT_BOOST = 8.0D;
     /** Turn rates while flying, degrees per tick: a body that snaps to a new heading looks like a glitch. */
     private static final float MAX_YAW_STEP = 15.0F, MAX_PITCH_STEP = 10.0F;
 
@@ -67,13 +64,7 @@ public class FlightController {
     private boolean lastPathOk;
     private int wantTicks;
     private boolean boosting;
-    /** Pitch this controller set, and on which tick (see {@link #turnTowards}). */
-    private float flightPitch;
-    private int pitchTick = -10;
-    /** Dogfight against another flier: diving in (engage) or breaking away to {@code breakX/Y/Z}. */
-    private boolean breaking;
-    private int dogTicks, contactTicks;
-    private double breakX, breakY, breakZ;
+    private boolean airFighting;
 
     public FlightController(EntityFiskHero hero) {
         this.hero = hero;
@@ -91,6 +82,10 @@ public class FlightController {
 
     public boolean isFlying() {
         return flying;
+    }
+
+    public boolean isAirFighting() {
+        return flying && airFighting;
     }
 
     /** True for a while after flight was stopped by walls (e.g. a Nether tunnel): the follow AI may teleport then. */
@@ -124,6 +119,9 @@ public class FlightController {
 
     public void update() {
         ++stateTicks;
+        if (GrabController.isHeld(hero)) {
+            return; // someone's telekinesis has it
+        }
         if (!canFly()) {
             if (flying) setFlying(false);
             return;
@@ -146,33 +144,39 @@ public class FlightController {
 
         boolean fighting = goal == hero.getAttackTarget();
         boolean goalAirborne = isAirborne(goal);
-        boolean dogfight = flying && fighting && goalAirborne && goal instanceof EntityFiskHero;
-        double ceiling = dogfight ? combatCeiling() : Double.MAX_VALUE;
-        if (!dogfight) {
-            breaking = false;
-            dogTicks = contactTicks = 0;
+        boolean airFight = flying && fighting;
+        if (airFight && !airFighting) {
+            hero.getCombat().airMover.enter(stateTicks < TAKE_OFF_TICKS);
+            hero.getPowers()
+                .record("air-fight");
         }
+        airFighting = airFight;
         double dx = goal.posX - hero.posX;
         double dz = goal.posZ - hero.posZ;
         double horiz = MathHelper.sqrt_double(dx * dx + dz * dz);
         // Climbing is a reason to fly only for a real height difference, not counting the hover offset above the owner
         // (with it, every jump of the owner launched the fliers).
         double climb = goal.boundingBox.minY - hero.boundingBox.minY;
-        boolean wantFly = goalAirborne || climb > AIRBORNE_HEIGHT || horiz > 14.0D;
+        boolean wantFly = goalAirborne || climb > AIRBORNE_HEIGHT
+            || horiz > 14.0D
+            || fighting && hero.getCombat()
+                .cannotGetClose();
         wantTicks = wantFly ? wantTicks + 1 : 0;
         double goalY = goal.boundingBox.minY + yOffset;
-        if (dogfight) {
-            // Attack runs: dive in, trade blows, break away to the side, come round again.
-            if (updateDogfight(goal, ceiling)) {
-                dx = breakX - hero.posX;
-                dz = breakZ - hero.posZ;
-                horiz = MathHelper.sqrt_double(dx * dx + dz * dz);
-                goalY = breakY;
-                stopDist = 1.0D;
-            } else {
-                goalY = Math.min(goalY, ceiling - COMBAT_CEILING + COMBAT_HEIGHT);
-                stopDist = 1.2D;
-            }
+        double toGoal = horiz;
+        boolean landing = false;
+        if (airFight) {
+            // Shooting at someone on the ground from the air is fine for a while, not for the whole fight.
+            landing = !goalAirborne && climb <= AIRBORNE_HEIGHT
+                && toGoal <= 14.0D
+                && stateTicks > SHOOTING_FLIGHT_TICKS;
+            AirMover mover = hero.getCombat().airMover;
+            mover.update(goal, goalAirborne, landing);
+            dx = mover.x - hero.posX;
+            dz = mover.z - hero.posZ;
+            horiz = MathHelper.sqrt_double(dx * dx + dz * dz);
+            goalY = mover.y;
+            stopDist = mover.stopDistance;
         }
         if (flying) {
             goalY = Math.max(goalY, groundBelow() + MIN_HOVER);
@@ -192,12 +196,15 @@ public class FlightController {
             }
             return;
         }
-        if (!wantFly && stateTicks > MIN_AIR_TICKS && horiz < stopDist + 2.0D) {
+        if (landing && hero.posY - groundBelow() < 2.0D
+            || !wantFly && stateTicks > MIN_AIR_TICKS && toGoal < 3.5D + (airFight ? 0.0D : stopDist - 1.5D)) {
             setFlying(false); // drop the last block or two; fall damage is reduced in EntityFiskHero.fall
+            hero.getCombat()
+                .landed();
             return;
         }
         // Pressed against a wall (or a ceiling) without getting closer: land and let path-finding take over.
-        double progress = Math.abs(hero.motionX) + Math.abs(hero.motionZ) + Math.abs(hero.motionY - GRAVITY);
+        double progress = Math.abs(hero.motionX) + Math.abs(hero.motionZ) + Math.abs(hero.motionY);
         blockedTicks = (hero.isCollidedHorizontally || hero.isCollidedVertically && dy > 0.5D) && progress < 0.15D
             ? blockedTicks + 1
             : 0;
@@ -218,7 +225,9 @@ public class FlightController {
             .clearPathEntity();
         hero.fallDistance = 0.0F;
         double dist = MathHelper.sqrt_double(dx * dx + dy * dy + dz * dz);
-        if (boosting ? dist < BOOST_OFF : dist > BOOST_ON) {
+        // In a fight it takes a real chase: circling the opponent isn't one.
+        double chase = airFight ? toGoal - FIGHT_BOOST : dist;
+        if (boosting ? chase < BOOST_OFF : chase > BOOST_ON) {
             boosting = !boosting;
         }
         // Sprinting while flying is Fisk's "boost": suits with a boost pose fly horizontally, arm out.
@@ -228,6 +237,9 @@ public class FlightController {
             double top = flightSpeed(boosting);
             // Full speed while far away; inside 12 blocks ease off so a fast suit doesn't overshoot.
             double speed = dist > 12.0D ? top : Math.min(top, MIN_SPEED + (dist - stopDist) * 0.35D);
+            if (airFight && dist < 24.0D) {
+                speed = Math.min(Math.min(top, MAX_FIGHT_SPEED), 0.12D + (dist - stopDist) * 0.12D);
+            }
             double vx = dx / dist * speed, vy = dy / dist * speed, vz = dz / dist * speed;
             if (!fighting) {
                 // Following: also match the owner's own speed, or a fast owner keeps a fixed lead on us.
@@ -241,17 +253,31 @@ public class FlightController {
                     vz *= top / v;
                 }
             }
-            hero.motionX = hero.motionX * 0.6D + vx * 0.4D;
-            hero.motionY = hero.motionY * 0.6D + vy * 0.4D + GRAVITY;
-            hero.motionZ = hero.motionZ * 0.6D + vz * 0.4D;
-            float pitch = (float) -(Math.atan2(dy, horiz) * 180.0D / Math.PI);
-            turnTowards(dx, dz, horiz, pitch);
+            double keep = airFight ? KEEP_FIGHT : KEEP_FOLLOW;
+            hero.motionX = hero.motionX * keep + vx * (1.0D - keep);
+            hero.motionY = hero.motionY * keep + vy * (1.0D - keep);
+            hero.motionZ = hero.motionZ * keep + vz * (1.0D - keep);
+            if (airFight && toGoal < 16.0D) {
+                faceOpponent(goal, toGoal);
+            } else {
+                turnTowards(dx, dz, horiz, (float) -(Math.atan2(dy, horiz) * 180.0D / Math.PI));
+            }
         } else {
             hero.motionX *= 0.5D;
-            hero.motionY = hero.motionY * 0.5D + GRAVITY * 0.5D + dy * 0.05D; // settle at the hover height
+            hero.motionY = hero.motionY * 0.5D + dy * 0.05D; // settle at the hover height
             hero.motionZ *= 0.5D;
-            turnTowards(dx, dz, horiz, 0.0F); // level out, keep facing the goal
+            if (airFight) faceOpponent(goal, toGoal);
+            else turnTowards(dx, dz, horiz, 0.0F); // level out, keep facing the goal
         }
+    }
+
+    private void faceOpponent(Entity opponent, double horiz) {
+        double dy = opponent.boundingBox.minY + opponent.height * 0.5D - hero.posY - hero.getEyeHeight();
+        turnTowards(
+            opponent.posX - hero.posX,
+            opponent.posZ - hero.posZ,
+            horiz,
+            (float) -(Math.atan2(dy, Math.max(0.5D, horiz)) * 180.0D / Math.PI));
     }
 
     /**
@@ -265,13 +291,11 @@ public class FlightController {
             step = Math.max(-MAX_YAW_STEP, Math.min(MAX_YAW_STEP, step));
             hero.rotationYaw = hero.renderYawOffset = hero.rotationYawHead = hero.renderYawOffset + step;
         }
-        // Step from the pitch set here last tick: the AI's look helper turns the head up to 40 degrees a tick in
-        // between,
-        // and starting from that would show as a jerk.
-        float from = pitchTick == hero.ticksExisted - 1 ? flightPitch : hero.rotationPitch;
+        // Step from the pitch shown last tick: the AI's look helper has turned the head up to 40 degrees since, and
+        // starting from that would show as a jerk. So would going back to an older pitch after a beam.
+        float from = hero.prevRotationPitch;
         float pstep = Math.max(-MAX_PITCH_STEP, Math.min(MAX_PITCH_STEP, pitch - from));
-        hero.rotationPitch = flightPitch = from + pstep;
-        pitchTick = hero.ticksExisted;
+        hero.rotationPitch = from + pstep;
     }
 
     /**
@@ -341,72 +365,6 @@ public class FlightController {
         float scale = Vars.SCALE.get(hero);
         top *= Math.pow(Math.max(0.1F, scale), 0.25D);
         return Math.max(MIN_SPEED, Math.min(MAX_SPEED, top));
-    }
-
-    /**
-     * Highest the fight may go: {@link #COMBAT_CEILING} above the ground under the hero (looking 32 blocks down; over
-     * the void or a deep drop there is no ceiling).
-     */
-    private double combatCeiling() {
-        AxisAlignedBB column = hero.boundingBox.copy();
-        column.maxY = column.minY + 0.01D;
-        column.minY -= 32.0D;
-        double top = Double.NEGATIVE_INFINITY;
-        for (Object o : hero.worldObj.func_147461_a(column)) {
-            top = Math.max(top, ((AxisAlignedBB) o).maxY);
-        }
-        return top == Double.NEGATIVE_INFINITY ? Double.MAX_VALUE : top + COMBAT_CEILING;
-    }
-
-    /**
-     * Dogfight state for a fight with another flier. Engage: fly at the target and trade blows for
-     * {@link #CONTACT_TICKS} once in reach (or give up after {@link #ENGAGE_TICKS}). Break: fly to a point 9-13 blocks
-     * off to one side of the target, a little higher, then engage again. Returns true while breaking away.
-     */
-    private boolean updateDogfight(Entity target, double ceiling) {
-        ++dogTicks;
-        if (!breaking) {
-            if (hero.getDistanceToEntity(target) < 2.5D) {
-                ++contactTicks;
-            }
-            if (contactTicks >= CONTACT_TICKS || dogTicks >= ENGAGE_TICKS) {
-                // Away from the target, swung 30-80 degrees to a random side: the next run comes in at an angle.
-                double ax = hero.posX - target.posX, az = hero.posZ - target.posZ;
-                double len = Math.sqrt(ax * ax + az * az);
-                double base = len > 0.1D ? Math.atan2(az, ax)
-                    : hero.getRNG()
-                        .nextDouble() * Math.PI
-                        * 2.0D;
-                double turn = Math.toRadians(
-                    30.0D + hero.getRNG()
-                        .nextDouble() * 50.0D)
-                    * (hero.getRNG()
-                        .nextBoolean() ? 1.0D : -1.0D);
-                double r = BREAK_MIN + hero.getRNG()
-                    .nextDouble() * (BREAK_MAX - BREAK_MIN);
-                breakX = target.posX + Math.cos(base + turn) * r;
-                breakZ = target.posZ + Math.sin(base + turn) * r;
-                double ground = ceiling - COMBAT_CEILING;
-                breakY = Math.min(
-                    Math.max(target.boundingBox.minY, ground + 2.0D) + 1.0D
-                        + hero.getRNG()
-                            .nextDouble() * 3.0D,
-                    ceiling);
-                breaking = true;
-                dogTicks = contactTicks = 0;
-                hero.getPowers()
-                    .record("flight-break");
-            }
-        } else {
-            double bx = breakX - hero.posX, by = breakY - hero.posY, bz = breakZ - hero.posZ;
-            if (bx * bx + by * by + bz * bz < 4.0D || dogTicks >= BREAK_TICKS) {
-                breaking = false;
-                dogTicks = contactTicks = 0;
-                hero.getPowers()
-                    .record("flight-dive");
-            }
-        }
-        return breaking;
     }
 
     private void setFlying(boolean value) {

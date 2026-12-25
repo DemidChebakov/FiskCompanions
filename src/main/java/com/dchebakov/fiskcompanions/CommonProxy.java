@@ -8,6 +8,9 @@ import com.dchebakov.fiskcompanions.debug.SelfTest;
 import com.dchebakov.fiskcompanions.debug.TestQueue;
 import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
 import com.dchebakov.fiskcompanions.entity.OwnerHits;
+import com.dchebakov.fiskcompanions.entity.ai.combat.CombatEvents;
+import com.dchebakov.fiskcompanions.entity.ai.combat.CombatTuning;
+import com.dchebakov.fiskcompanions.entity.ai.combat.CommandCombat;
 import com.dchebakov.fiskcompanions.item.ItemHeroConfigurator;
 import com.dchebakov.fiskcompanions.item.ItemShieldPose;
 import com.dchebakov.fiskcompanions.network.PacketConfigureHero;
@@ -41,6 +44,8 @@ public class CommonProxy {
         GameRegistry.registerItem(shieldPose, "shield_pose");
 
         MinecraftForge.EVENT_BUS.register(new OwnerHits());
+        MinecraftForge.EVENT_BUS.register(new CombatEvents());
+        CombatTuning.load(event.getModConfigurationDirectory());
         EntityRegistry.registerModEntity(EntityFiskHero.class, "FiskHero", 0, FiskCompanions.instance, 80, 1, true);
 
         network = NetworkRegistry.INSTANCE.newSimpleChannel(FiskCompanions.MODID);
@@ -57,6 +62,7 @@ public class CommonProxy {
 
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new CommandSelfTest());
+        event.registerServerCommand(new CommandCombat());
     }
 
     /** {@code -Dfiskcompanions.selftest=true} runs the self-test on startup and stops the server when done. */

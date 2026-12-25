@@ -8,11 +8,14 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 
 import com.dchebakov.fiskcompanions.compat.fisk.ability.ToggleAbility.Mode;
+import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
 import com.fiskmods.heroes.client.pack.json.sound.SoundTrigger;
 import com.fiskmods.heroes.common.damage.DamageProfile;
 import com.fiskmods.heroes.common.damage.ModDamageSources;
 import com.fiskmods.heroes.common.data.var.Vars;
 import com.fiskmods.heroes.common.entity.effect.EntityEnergyBlast;
+import com.fiskmods.heroes.common.entity.effect.EntityLightningCast;
+import com.fiskmods.heroes.common.entity.projectile.EntityCactusSpike;
 import com.fiskmods.heroes.common.entity.projectile.EntityColdBall;
 import com.fiskmods.heroes.common.entity.projectile.EntityEnergyBolt;
 import com.fiskmods.heroes.common.entity.projectile.EntityFireBlast;
@@ -51,12 +54,27 @@ public final class Abilities {
         new ShotAbility(Modifier.ENERGY_BOLT, 32.0F, false, Abilities::energyBolt),
         new ShotAbility(Modifier.FIREBALL, 24.0F, false, Abilities::fireball),
         new ShotAbility(Modifier.CRYOBALL, 20.0F, false, Abilities::coldBall),
-        new ShotAbility(Modifier.ICICLES, 20.0F, false, Abilities::icicles));
+        new ShotAbility(Modifier.ICICLES, 20.0F, false, Abilities::icicles),
+        new ShotAbility(Modifier.LIGHTNING_CAST, 32.0F, false, Abilities::lightning),
+        new ShotAbility(Modifier.SPIKE_BURST, 14.0F, false, Abilities::spikeBurst),
+        // Useless against someone in the air, and wasted on someone at the edge of it.
+        new ShotAbility(
+            Modifier.EARTHQUAKE,
+            12.0F,
+            true,
+            Abilities::earthquake,
+            (s, t, e, d) -> s.onGround && t.onGround && d <= e.get(PowerProperty.RADIUS) * 0.6F));
+
+    /** Powers Fisk only lets a player use without the aiming pose. */
+    private static boolean isBareHanded(Modifier modifier) {
+        return modifier == Modifier.LIGHTNING_CAST || modifier == Modifier.SPIKE_BURST
+            || modifier == Modifier.EARTHQUAKE;
+    }
 
     /** True if the hero has any power that needs line-of-sight aiming (used to raise Fisk's AIMING pose). */
     public static boolean isRanged(Modifier modifier) {
         for (ShotAbility shot : SHOTS) {
-            if (shot.modifier == modifier && modifier != Modifier.GROUND_SMASH) {
+            if (shot.modifier == modifier && modifier != Modifier.GROUND_SMASH && !isBareHanded(modifier)) {
                 return true;
             }
         }
@@ -67,6 +85,8 @@ public final class Abilities {
         }
         return false;
     }
+
+    private static final double SPIKE_SPREAD = 0.9D;
 
     // ---- ports of Interaction*.receive (server side) ----
 
@@ -133,6 +153,65 @@ public final class Abilities {
             .sync();
         s.swingItem();
         e.dispatchSoundAtEntity(s, SoundTrigger.SHOOT);
+    }
+
+    /** InteractionLightning: a bolt that jumps on to others near the point it hits. Allies are left out. */
+    private static void lightning(EntityLivingBase s, EntityLivingBase t, ModifierEntry e) {
+        float range = e.get(PowerProperty.RANGE);
+        float radius = e.get(PowerProperty.CHAIN_RADIUS);
+        DamageProfile profile = e.get(PowerProperty.DAMAGE_PROFILE);
+        MovingObjectPosition mop = Raytrace.rayTrace(s, range, 0, 1.0F);
+        if (mop == null) {
+            mop = new MovingObjectPosition(0, 0, 0, 0, Vectors.getOffsetCoords(s, 0.0D, 0.0D, range), false);
+        }
+        Entity hit = mop.entityHit;
+        s.worldObj.spawnEntityInWorld(new EntityLightningCast(s.worldObj, s, null, mop.hitVec, 3));
+        if (hit != null && !isFriend(s, hit)) {
+            profile.apply(hit, s, ModDamageSources.LIGHTNING.apply(s), false);
+        }
+        List<EntityLivingBase> chain = Vectors.getEntitiesNear(
+            EntityLivingBase.class,
+            s.worldObj,
+            mop.hitVec.xCoord,
+            mop.hitVec.yCoord,
+            mop.hitVec.zCoord,
+            radius);
+        chain.removeIf(c -> c == s || c == hit || isFriend(s, c));
+        for (EntityLivingBase c : chain) {
+            s.worldObj.spawnEntityInWorld(new EntityLightningCast(s.worldObj, s, hit, Vectors.centerOf(c), 3));
+            profile.apply(c, s, ModDamageSources.LIGHTNING.apply(s), 1.0F / chain.size(), false);
+        }
+        s.swingItem();
+        e.dispatchSoundAtEntity(s, SoundTrigger.SHOOT);
+    }
+
+    /** InteractionSpikeBurst */
+    private static void spikeBurst(EntityLivingBase s, EntityLivingBase t, ModifierEntry e) {
+        DamageProfile profile = e.get(PowerProperty.DAMAGE_PROFILE);
+        for (int i = 0; i <= 10; ++i) {
+            EntityCactusSpike spike = new EntityCactusSpike(s.worldObj, s, profile);
+            if (i > 0) {
+                spike.motionX += (Math.random() - 0.5D) * SPIKE_SPREAD;
+                spike.motionY += (Math.random() - 0.5D) * SPIKE_SPREAD;
+                spike.motionZ += (Math.random() - 0.5D) * SPIKE_SPREAD;
+            }
+            s.worldObj.spawnEntityInWorld(spike);
+        }
+        s.swingItem();
+        e.dispatchSoundAtEntity(s, SoundTrigger.SHOOT);
+    }
+
+    private static void earthquake(EntityLivingBase s, EntityLivingBase t, ModifierEntry e) {
+        if (s instanceof EntityFiskHero) {
+            ((EntityFiskHero) s).getPowers()
+                .startQuake(new Quake((EntityFiskHero) s, e));
+        }
+        s.swingItem();
+    }
+
+    static boolean isFriend(EntityLivingBase s, Entity e) {
+        return e instanceof EntityLivingBase && s.isOnSameTeam((EntityLivingBase) e)
+            || s instanceof EntityFiskHero && e == ((EntityFiskHero) s).getOwner();
     }
 
     /**

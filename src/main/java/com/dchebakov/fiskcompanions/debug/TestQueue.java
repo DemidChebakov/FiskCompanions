@@ -13,7 +13,7 @@ import cpw.mods.fml.common.FMLCommonHandler;
  */
 public final class TestQueue {
 
-    private static final String ALL = "menus,dimensions,arena,roster,settings,air,web";
+    private static final String ALL = "menus,dimensions,arena,roster,settings,air,web,duels,groups,senses,scenes";
     private static final String[] SUITES = System.getProperty("fiskcompanions.suites", ALL)
         .split(",");
 
@@ -40,12 +40,14 @@ public final class TestQueue {
             SelfTest.start(server, true, part, parts);
             return;
         }
+        if (suite.startsWith("dimensions")) {
+            DimensionTests.setPart(suite.endsWith("/3") ? suite.charAt(suite.length() - 3) - '1' : -1);
+            Gallery.start(server, true, TestQueue::done);
+            return;
+        }
         switch (suite) {
             case "menus":
                 Gallery.start(server, false, TestQueue::done);
-                break;
-            case "dimensions":
-                Gallery.start(server, true, TestQueue::done);
                 break;
             case "roster":
                 RosterTest.start(server);
@@ -53,11 +55,27 @@ public final class TestQueue {
             case "settings":
                 SettingsTest.start(server);
                 break;
+            case "airlong":
+                System.setProperty("fiskcompanions.airtest.only", "air-long");
+                AirTests.start(server);
+                break;
             case "air":
                 AirTests.start(server);
                 break;
             case "web":
                 WebTests.start(server);
+                break;
+            case "groups":
+                GroupTests.start(server);
+                break;
+            case "senses":
+                SenseTests.start(server);
+                break;
+            case "scenes":
+                SceneTests.start(server);
+                break;
+            case "duels":
+                DuelTests.start(server);
                 break;
             case "speedshow":
                 SpeedShowcase.start(server);

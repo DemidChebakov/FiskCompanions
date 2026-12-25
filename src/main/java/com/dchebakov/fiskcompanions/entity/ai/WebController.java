@@ -468,6 +468,10 @@ public class WebController {
         }
         setState(State.ZIP);
         zipCooldown = Math.max(ZIP_MIN_COOLDOWN, FiskBridge.prop(entry, PowerProperty.COOLDOWN_TIME, 20));
+        if (!"web-zip-up".equals(record)) {
+            hero.getCombat()
+                .used("web-zip", true);
+        }
         hero.getPowers()
             .record(record);
         return true;

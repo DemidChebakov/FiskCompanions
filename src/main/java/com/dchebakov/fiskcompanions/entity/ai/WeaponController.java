@@ -9,6 +9,7 @@ import net.minecraft.item.ItemStack;
 import com.dchebakov.fiskcompanions.FiskCompanions;
 import com.dchebakov.fiskcompanions.compat.fisk.FiskBridge;
 import com.dchebakov.fiskcompanions.entity.EntityFiskHero;
+import com.dchebakov.fiskcompanions.entity.ai.combat.CombatBrain;
 import com.fiskmods.heroes.client.pack.json.sound.SoundTrigger;
 import com.fiskmods.heroes.common.arrowtype.ArrowType;
 import com.fiskmods.heroes.common.data.var.Vars;
@@ -34,9 +35,11 @@ import com.fiskmods.heroes.util.FiskServerUtils;
 public class WeaponController {
 
     private static final double GUN_MIN_RANGE = 4.0D;
+    /** An archer also shoots someone right in front of it, as long as it did not pick a punch. */
+    private static final double BOW_MIN_RANGE = 2.0D;
     private static final Method TRIGGER = findTrigger();
     private static final Field SHIELD_ITEM = findShieldItem();
-    private static final int BOW_COOLDOWN = 30;
+    private static final int BOW_COOLDOWN = 10;
     private static final double SHIELD_RANGE = 20.0D;
     private static final int SHIELD_OUT_TICKS = 12;
     private static final int SHIELD_MAX_TICKS = 60;
@@ -63,6 +66,8 @@ public class WeaponController {
     private ItemStack bow;
     private int bowCooldown;
     private boolean bowBroken;
+    /** Arrow on the drawn bow, chosen when the draw starts so everyone sees what is coming; -1 = not drawing. */
+    private int drawnArrow = -1;
     private EntityThrownShield thrownShield;
     private ItemStack thrownShieldStack;
     private int shieldTicks;
@@ -123,33 +128,68 @@ public class WeaponController {
             target = null;
         }
         double dist = target != null ? hero.getDistanceToEntity(target) : 0.0D;
+        boolean drawing = target != null && bow != null
+            && !bowBroken
+            && hero.getCombat()
+                .isDrawingBow();
+        if (!drawing) {
+            drawnArrow = -1;
+        } else if (drawnArrow < 0) {
+            drawnArrow = pickArrow();
+        }
+        hero.setDrawnArrow(drawnArrow);
         ItemStack wanted;
-        if (target != null && gun != null && !gunBroken && (dist > GUN_MIN_RANGE || melee == null)) {
+        if (drawing) {
+            wanted = bow; // also if the opponent steps up close meanwhile
+        } else if (target != null && gun != null && !gunBroken && (dist > GUN_MIN_RANGE || melee == null)) {
             wanted = gun;
-        } else
-            if (bow != null && !bowBroken && (target == null ? melee == null : dist > GUN_MIN_RANGE || melee == null)) {
-                wanted = bow;
-            } else {
-                wanted = melee != null ? melee : gun;
-            }
+        } else if (bow != null && !bowBroken
+            && (target == null ? melee == null
+                : melee == null || dist > BOW_MIN_RANGE && !hero.getCombat()
+                    .mayUse(CombatBrain.Kind.MELEE))) {
+                        wanted = bow;
+                    } else {
+                        wanted = melee != null ? melee : gun;
+                    }
         hold(wanted);
         boolean sees = target != null && hero.getEntitySenses()
             .canSee(target)
             && !hero.getShield()
                 .isBlocking(); // no shots from behind a raised shield
-        if (sees && holdsBow() && !bowBroken && bowCooldown <= 0 && dist > GUN_MIN_RANGE) {
+        CombatBrain combat = hero.getCombat();
+        if (sees && combat.mayUse(CombatBrain.Kind.BOW) && drawing && holdsBow()) {
             shootArrow(target, dist);
         }
-        if (sees && !shieldBroken && shieldCooldown <= 0 && dist > GUN_MIN_RANGE && dist < SHIELD_RANGE) {
+        if (sees && combat.mayUse(CombatBrain.Kind.THROW) && canThrowShield(dist)) {
             throwShield(iter, target);
         }
-        if (sees && holdsGun()
-            && !gunBroken
-            && gunCooldown <= 0
+        if (sees && combat.mayUse(CombatBrain.Kind.GUN)
+            && canFireGun(dist)
             && hero.getEntitySenses()
                 .canSee(target)) {
             fire(iter, target, dist);
         }
+    }
+
+    public boolean canShootBow(double dist) {
+        return holdsBow() && !bowBroken && bowCooldown <= 0 && dist > BOW_MIN_RANGE;
+    }
+
+    public boolean canThrowShield(double dist) {
+        return holdsShield() && !shieldBroken
+            && shieldCooldown <= 0
+            && dist > GUN_MIN_RANGE
+            && dist < SHIELD_RANGE
+            && FiskBridge.enabled(hero, Modifier.SHIELD_THROWING) != null;
+    }
+
+    public boolean canFireGun(double dist) {
+        ItemStack held = hero.getHeldItem();
+        return held != null && held.getItem() instanceof ItemGun
+            && !gunBroken
+            && TRIGGER != null
+            && gunCooldown <= 0
+            && dist <= ((ItemGun) held.getItem()).getRange(held, hero);
     }
 
     private void loadWeapons(HeroIteration iter) {
@@ -187,15 +227,10 @@ public class WeaponController {
      * any shooter. Full draw, a trick arrow picked from the combat set, aimed a little high for the arrow's drop.
      */
     private void shootArrow(EntityLivingBase target, double dist) {
-        int roll = hero.getRNG()
-            .nextInt(100);
-        int arrowId = roll < 50 ? ARROW_NORMAL
-            : roll < 65 ? ARROW_EXPLOSIVE
-                : roll < 80 ? ARROW_TRIPLE : roll < 90 ? ARROW_BOXING_GLOVE : ARROW_FIRE_CHARGE;
+        int arrowId = drawnArrow;
         ArrowType<?> type = ArrowType.getArrowById(arrowId);
-        if (type == null) {
-            type = ArrowType.getArrowById(ARROW_NORMAL);
-        }
+        drawnArrow = -1;
+        hero.setDrawnArrow(-1);
         hero.faceEntity(target, dist * 0.06D);
         try {
             type.shoot(
@@ -216,10 +251,20 @@ public class WeaponController {
             1.0F,
             1.0F / (hero.getRNG()
                 .nextFloat() * 0.4F + 1.2F) + 0.5F);
-        hero.swingItem();
         bowCooldown = BOW_COOLDOWN;
+        hero.getCombat()
+            .used("bow", false);
         hero.getPowers()
             .record("bow:" + ArrowType.getNameForArrow(type));
+    }
+
+    private int pickArrow() {
+        int roll = hero.getRNG()
+            .nextInt(100);
+        int arrowId = roll < 50 ? ARROW_NORMAL
+            : roll < 65 ? ARROW_EXPLOSIVE
+                : roll < 80 ? ARROW_TRIPLE : roll < 90 ? ARROW_BOXING_GLOVE : ARROW_FIRE_CHARGE;
+        return ArrowType.getArrowById(arrowId) != null ? arrowId : ARROW_NORMAL;
     }
 
     /**
@@ -248,6 +293,8 @@ public class WeaponController {
         entry.broadcastSoundAtEntity(hero, SoundTrigger.THROW);
         hero.swingItem();
         shieldTicks = 0;
+        hero.getCombat()
+            .used("shield_throw", true);
         shieldCooldown = Math.max(40, FiskBridge.prop(entry, PowerProperty.COOLDOWN_TIME, 40));
         hero.getPowers()
             .record("shield_throw");
@@ -311,6 +358,8 @@ public class WeaponController {
         boolean dual = stack.hasTagCompound() && stack.getTagCompound()
             .getBoolean("Dual");
         int cooldown = item.getCooldownTime(stack, hero, iter.hero);
+        hero.getCombat()
+            .shotGun(); // before the shot: bullets hit within the call
         try {
             TRIGGER.invoke(item, stack, hero, iter, cooldown, dual);
         } catch (ReflectiveOperationException | RuntimeException e) {

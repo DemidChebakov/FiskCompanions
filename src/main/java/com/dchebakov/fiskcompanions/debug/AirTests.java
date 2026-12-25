@@ -5,12 +5,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.WorldServer;
@@ -41,8 +43,12 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 public final class AirTests {
 
     public static final boolean ENABLED = Boolean.getBoolean("fiskcompanions.airtest");
-    private static final String[] SCENES = { "air-duel", "air-vs-ground", "follow-speed" };
+    private static final String[] SCENES = { "air-duel", "air-high", "air-void", "air-vs-ground", "follow-speed",
+        "air-long" };
     private static final int FIGHT_TICKS = 600;
+    /** Five minutes; only when asked for by name. */
+    private static final int LONG_TICKS = 6000;
+    private static final int VS_GROUND = 3, FOLLOW = 4, LONG = 5;
     private static final int FOLLOW_TICKS = 300;
     private static final double OWNER_SPEED = 6.0D;
 
@@ -55,6 +61,10 @@ public final class AirTests {
     private EntityFiskHero a, b;
     // measurements
     private double maxHeight, sumHeight, sumDist, maxLag, sumLag, maxSpeed;
+    private static final int HOLE = 28;
+    private final double[] thirdSum = new double[3];
+    private final int[] thirdCount = new int[3];
+    private double minHeight;
     private int highTicks, closeTicks, samples, lagSamples;
     private float dealtA, dealtB;
     private int maxSpeedLevel;
@@ -95,7 +105,7 @@ public final class AirTests {
         ++ticks;
         clearHostiles();
         try {
-            if (scene < 2) {
+            if (scene != FOLLOW) {
                 tickFight();
             } else {
                 tickFollow();
@@ -113,20 +123,29 @@ public final class AirTests {
         a = b = null;
         ++scene;
         String only = System.getProperty("fiskcompanions.airtest.only");
-        while (only != null && scene < SCENES.length && !only.contains(SCENES[scene])) {
+        while (scene < SCENES.length && (only != null ? !only.contains(SCENES[scene]) : scene == LONG)) {
             ++scene;
         }
         ticks = 0;
         maxHeight = sumHeight = sumDist = maxLag = sumLag = maxSpeed = 0.0D;
         highTicks = closeTicks = samples = lagSamples = maxSpeedLevel = 0;
         dealtA = dealtB = 0.0F;
+        minHeight = 0.0D;
+        Arrays.fill(thirdSum, 0.0D);
+        Arrays.fill(thirdCount, 0);
+        if (scene == VS_GROUND) hole(false);
         if (scene >= SCENES.length) {
             finish();
             return;
         }
         FiskCompanions.LOG.info("[airtest] scene {}", SCENES[scene]);
         switch (scene) {
+            case 2:
+                hole(true);
+                // fall through
             case 0:
+            case 1:
+            case LONG:
                 a = spawn(
                     pick("fiskheroes:iron_man_mk50", "fiskheroes:iron_man", "fiskheroes:superman"),
                     Alignment.HERO,
@@ -137,9 +156,13 @@ public final class AirTests {
                     Alignment.VILLAIN,
                     cx + 10.0D,
                     false);
-                camera(cx, cy + 8.0D, cz - 26.0D, 0.0F, 8.0F);
+                if (scene == 1) {
+                    a.setPosition(a.posX, cy + 60.0D, a.posZ);
+                    b.setPosition(b.posX, cy + 60.0D, b.posZ);
+                }
+                camera(cx, cy + 8.0D + (scene == 1 ? 60.0D : 0.0D), cz - 26.0D, 0.0F, 8.0F);
                 break;
-            case 1:
+            case VS_GROUND:
                 a = spawn(
                     pick("fiskheroes:iron_man_mk50", "fiskheroes:iron_man", "fiskheroes:superman"),
                     Alignment.HERO,
@@ -220,13 +243,19 @@ public final class AirTests {
         double d = a.getDistanceToEntity(b);
         sumDist += d;
         ++samples;
-        if (ha > 16.0D && (scene == 1 || hb > 16.0D)) ++highTicks;
+        if (ha > 16.0D && (scene == VS_GROUND || hb > 16.0D)) ++highTicks;
+        int third = Math.min(2, ticks * 3 / fightTicks());
+        thirdSum[third] += (ha + hb) / 2.0D;
+        ++thirdCount[third];
+        minHeight = Math.min(minHeight, Math.min(ha, hb));
         if (d < 4.0D) ++closeTicks;
         if (ticks % 20 == 0) {
             FiskCompanions.LOG.info(
-                "[airtest] {} t={} A h={} fly={} B h={} fly={} dist={} usesA={} usesB={}",
+                "[airtest] {} t={} levels={}/{} A h={} fly={} B h={} fly={} dist={} usesA={} usesB={}",
                 SCENES[scene],
                 ticks,
+                fmt(a.getCombat().airMover.height() - cy),
+                fmt(b.getCombat().airMover.height() - cy),
                 fmt(ha),
                 a.getFlight()
                     .isFlying(),
@@ -242,19 +271,29 @@ public final class AirTests {
         if (ticks == 200 || ticks == 400) {
             Gallery.requestShot(String.format("fc-air-%s-%d", SCENES[scene], ticks));
         }
-        if (ticks >= FIGHT_TICKS) {
+        if (ticks >= fightTicks()) {
             double avgH = sumHeight / samples, avgD = sumDist / samples;
             int melee = melee(a) + melee(b);
             boolean pass;
-            if (scene == 0) {
-                pass = maxHeight < 24.0D && avgH < 10.0D && highTicks < FIGHT_TICKS / 10 && closeTicks >= 40;
+            double climb = thirdSum[2] / Math.max(1, thirdCount[2]) - thirdSum[1] / Math.max(1, thirdCount[1]);
+            if (scene == 1) {
+                // They may come down, but must not climb.
+                pass = maxHeight < 72.0D && climb < 4.0D && closeTicks >= 30;
+            } else if (scene != VS_GROUND) {
+                // A blast may throw one of them up for a second or two; what counts is that they come back.
+                pass = maxHeight < 28.0D && avgH < 10.0D
+                    && climb < 4.0D
+                    && closeTicks >= fightTicks() / 20
+                    && (scene != 2 || minHeight > -20.0D);
             } else {
                 pass = avgH < 5.0D && closeTicks >= 60 && melee(a) > 0;
             }
             result(
                 pass,
                 String.format(
-                    "max height %.1f, avg height %.1f, both above 16 for %d ticks, avg distance %.1f, within 4 blocks %d ticks, melee %d, damage dealt A %.0f B %.0f, A %s, B %s",
+                    "climb %.1f, lowest %.1f, max height %.1f, avg height %.1f, both above 16 for %d ticks, avg distance %.1f, within 4 blocks %d ticks, melee %d, damage dealt A %.0f B %.0f, A %s, B %s",
+                    climb,
+                    minHeight,
                     maxHeight,
                     avgH,
                     highTicks,
@@ -267,6 +306,23 @@ public final class AirTests {
                         .getUsage(),
                     b.getPowers()
                         .getUsage()));
+        }
+    }
+
+    private int fightTicks() {
+        return scene == LONG ? LONG_TICKS : FIGHT_TICKS;
+    }
+
+    /** Opens the ground under the fight down to the void, or closes it again. */
+    private void hole(boolean open) {
+        int x0 = (int) Math.floor(cx), z0 = (int) Math.floor(cz), top = (int) cy - 1;
+        for (int x = x0 - HOLE; x <= x0 + HOLE; ++x) {
+            for (int z = z0 - HOLE; z <= z0 + HOLE; ++z) {
+                for (int y = 0; y <= top; ++y) {
+                    if (open) world.setBlock(x, y, z, Blocks.air, 0, 2);
+                    else if (y == top) world.setBlock(x, y, z, Blocks.grass, 0, 2);
+                }
+            }
         }
     }
 

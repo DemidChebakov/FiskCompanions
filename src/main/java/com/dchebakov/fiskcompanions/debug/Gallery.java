@@ -533,7 +533,10 @@ public final class Gallery {
         if (weaponsTicks == 57) {
             shotRequest = "fc-shield-block-back";
         }
-        if (weaponsTicks < 140) {
+        // Up to 3 s more for a shield that is still in the air.
+        boolean inFlight = gunners.stream()
+            .anyMatch(m -> m.getHeldItem() == null);
+        if (weaponsTicks < 140 || inFlight && weaponsTicks < 200) {
             return;
         }
         for (EntityFiskHero mob : gunners) {
@@ -807,16 +810,21 @@ public final class Gallery {
             mob.setSitting(true);
             mob.setHero(iter);
             world.spawnEntityInWorld(mob);
-            net.minecraft.entity.monster.EntityZombie zombie = new net.minecraft.entity.monster.EntityZombie(world);
-            zombie.setLocationAndAngles(cx, cy, cz - 38.0D, 180.0F, 0.0F); // 2 blocks in front (mob faces +Z)
-            world.spawnEntityInWorld(zombie);
             for (int t = 0; t < 45; ++t) {
                 ++mob.ticksExisted; // the world tick does this, onUpdate doesn't
                 mob.onUpdate(); // suit up (Mk50 nanites) and take the shield in hand (Captain America)
             }
+            // Only now: with an opponent in sight he may already have thrown his shield at it.
+            net.minecraft.entity.monster.EntityZombie zombie = new net.minecraft.entity.monster.EntityZombie(world);
+            zombie.setLocationAndAngles(cx, cy, cz - 38.0D, 180.0F, 0.0F); // 2 blocks in front (mob faces +Z)
+            world.spawnEntityInWorld(zombie);
             mob.hurtResistantTime = 0;
+            mob.getCombat()
+                .surelyGuardForTest();
             mob.attackEntityFrom(DamageSource.causeMobDamage(zombie), 4.0F);
-            for (int t = 0; t < 4; ++t) {
+            // The slowest reaction and a moment to raise it. Hit while it is up: a short guard may be over by the end.
+            for (int t = 0; t < 15 && !mob.getShield()
+                .isBlocking(); ++t) {
                 ++mob.ticksExisted;
                 mob.onUpdate(); // raises the shield and turns to the attacker
             }

@@ -1,15 +1,16 @@
 #!/bin/bash
 # Runs every self-test suite, several game clients side by side, and prints one summary. Exit code 1 if anything failed.
 #
-#   tools/run-tests.sh                      all suites (4 clients)
+#   tools/run-tests.sh                      all suites (5 clients; groups only on request, it measures time)
 #   tools/run-tests.sh dimensions roster    one client per argument
 #   tools/run-tests.sh menus,air arena:1/2  suites joined by commas share a client, each in its own world
 #
-# Suites: menus dimensions arena[:part/parts] roster settings air web
+# Suites: menus dimensions[:part/3] arena[:part/parts] roster settings air web duels groups senses scenes airlong
+# FC_PACKS=<folder>: play with the heropacks of that folder instead of run/client's.
 # Each client works in its own folder, run/test-<n>, with a copy of run/client's heropacks and settings.
 set -u
 cd "$(dirname "$0")/.." || exit 1
-[ $# -eq 0 ] && set -- dimensions arena:1/2,settings arena:2/2,roster menus,web,air
+[ $# -eq 0 ] && set -- dimensions:3/3,menus,senses arena:1/3,dimensions:1/3 arena:2/3,dimensions:2/3 arena:3/3,duels air,web,roster,settings
 LIMIT=${FC_TIMEOUT:-600} # seconds before a stuck client is stopped
 OUT=build/test-results
 COMMAND=build/test-command.txt
@@ -20,6 +21,7 @@ started=$(date +%s)
 rm -rf "$OUT" && mkdir -p "$OUT"
 
 pids=()
+unjoined=()
 trap 'kill "${pids[@]}" 2>/dev/null' INT TERM
 n=0
 for suites in "$@"; do
@@ -28,6 +30,7 @@ for suites in "$@"; do
     mkdir -p "$dir"
     rm -rf "$dir/fiskheroes" "$dir/config" "$dir/saves" "$dir/logs" "$dir"/fiskcompanions-*
     cp -R run/client/fiskheroes run/client/config "$dir/"
+    [ -n "${FC_PACKS:-}" ] && rm -rf "$dir/fiskheroes" && cp -R "$FC_PACKS" "$dir/fiskheroes"
     # Fisk downloads the packs' sounds on the first start (7 s); share the ones run/client already has.
     [ -d run/client/sounds ] && [ ! -d "$dir/sounds" ] && cp -R run/client/sounds "$dir/"
     # Only one window can have the focus, so none may pause without it; 40 fps is plenty for tests.
@@ -51,6 +54,14 @@ while :; do
     alive=0
     for pid in "${pids[@]}"; do kill -0 "$pid" 2>/dev/null && alive=1; done
     [ $alive -eq 0 ] && break
+    # Now and then a client never joins its own world: stop it at once instead of waiting for the limit.
+    for i in "${!pids[@]}"; do
+        log=$OUT/client-$((i + 1)).log
+        if kill -0 "${pids[$i]}" 2>/dev/null && grep -q '\[suite\] .* starting' "$log" && ! grep -q 'logged in with entity id' "$log"; then
+            unjoined[i]=$((${unjoined[i]:-0} + 1))
+            [ "${unjoined[i]}" -ge 30 ] && { echo "client $((i + 1)) never joined its world, stopped"; kill "${pids[$i]}"; }
+        fi
+    done
     if [ $(($(date +%s) - started)) -gt "$LIMIT" ]; then
         echo "FAIL: stopped after $LIMIT s"
         kill "${pids[@]}" 2>/dev/null
@@ -75,7 +86,7 @@ for suites in "$@"; do
     late=$(grep -c "Can't keep up" "$log")
     [ "$late" -gt 0 ] && echo "note: client $n fell behind $late time(s): $(grep "Can't keep up" "$log" | grep -oE '[0-9]+ms' | paste -sd' ' -)"
 done
-results=$(cat "$OUT"/client-*.log | grep -E '\[(gallery|selftest|rostertest|settingstest|airtest|webtest)\]')
+results=$(cat "$OUT"/client-*.log | grep -E '\[(gallery|selftest|rostertest|settingstest|airtest|webtest|dueltest|grouptest|sensetest|scenetest)\]')
 echo "$results" | grep -E ': FAIL|crashed' | sed 's/.*INFO\] \[fiskcompanions\]: //' && bad=1
 echo "$(echo "$results" | grep -c ': PASS') passed, $(echo "$results" | grep -c ': FAIL') failed in $(($(date +%s) - started)) s (reports: $OUT)"
 exit $bad

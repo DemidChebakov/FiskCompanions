@@ -23,6 +23,7 @@ tasks.withType<com.gtnewhorizons.retrofuturagradle.minecraft.RunMinecraftTask>()
         ).filterKeys { project.hasProperty(it) }.values.joinToString(",").ifEmpty { null }
         suites?.let { extraJvmArgs.add("-Dfiskcompanions.suites=$it") }
         project.findProperty("fcOnly")?.let { extraJvmArgs.add("-Dfiskcompanions.selftest.only=$it") }
+        if (project.hasProperty("fcCombat")) extraJvmArgs.add("-Dfiskcompanions.combatdebug=true")
         project.findProperty("fcTrace")?.let { extraJvmArgs.add("-Dfiskcompanions.trace=$it") }
         if (project.hasProperty("fcGallery")) extraJvmArgs.add("-Dfiskcompanions.gallery=true")
         project.findProperty("fcAirOnly")?.let { extraJvmArgs.add("-Dfiskcompanions.airtest.only=$it") }

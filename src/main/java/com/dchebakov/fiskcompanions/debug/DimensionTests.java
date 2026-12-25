@@ -45,7 +45,7 @@ public final class DimensionTests {
 
     /** The Nether scenes end at the first once everyone has done their job, else at the second. */
     private static final int NETHER_MIN_TICKS = 200, NETHER_TICKS = 400;
-    private static final int END_TICKS = 300;
+    private static final int END_TICKS = 400;
     private static final int SETTLE_TICKS = 40;
 
     private final MinecraftServer server;
@@ -79,6 +79,15 @@ public final class DimensionTests {
             .register(new DimensionTests(server, player, heroes, report, onDone));
     }
 
+    /** First phase of each part (overworld, Nether, End) and the end of the last one. */
+    private static final int[] PART_PHASES = { 0, 2, 6, Integer.MAX_VALUE };
+    private static int part = -1;
+
+    /** {@code dimensions:1/3} (overworld), {@code 2/3} (Nether) or {@code 3/3} (End); -1 runs all three. */
+    static void setPart(int index) {
+        part = index;
+    }
+
     /** Per-character measurements. */
     private static final class Tracked {
 
@@ -104,6 +113,13 @@ public final class DimensionTests {
             return;
         }
         ++ticks;
+        if (part >= 0) {
+            phase = Math.max(phase, PART_PHASES[part]);
+            if (phase >= PART_PHASES[part + 1]) {
+                done();
+                return;
+            }
+        }
         try {
             switch (phase) {
                 case 0:
@@ -604,6 +620,20 @@ public final class DimensionTests {
                 total += e.getValue();
                 top = Math.max(top, e.getValue());
             }
+        }
+        // A combo of punches is one decision, like a beam that stays on for two seconds.
+        int punches = attacks.getOrDefault("melee", 0);
+        if (punches > 0) {
+            int combos = mob.getPowers()
+                .getUsage()
+                .getOrDefault("combo", punches);
+            total += combos - punches;
+            top = combos;
+            for (Map.Entry<String, Integer> e : attacks.entrySet()) {
+                if (!e.getKey()
+                    .equals("melee")) top = Math.max(top, e.getValue());
+            }
+            attacks.put("combo", combos);
         }
         long ranged = mob.getWornSuit() == null ? 0
             : mob.getWornSuit().hero.getModifiers()

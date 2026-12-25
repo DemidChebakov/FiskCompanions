@@ -14,47 +14,236 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
         "###########", ".#########.", "..#######..", "..#######..", "..###.###..", ".###...###.", ".#.......#." };
     private static final String[] ICON_CLOSE = { "#.....#", "##...##", ".##.##.", "..###..", ".##.##.", "##...##",
         "#.....#" };
+    private static final String[] ICON_STARK_CORNERA_ARC = { "#######", "#......", "#......", "#......", "#......" };
+    private static final String[] ICON_STARK_CORNERB_ARC = { "#######", "......#", "......#", "......#", "......#" };
+    private static final String[] ICON_STARK_CORNERC_ARC = { "#......", "#......", "#......", "#......", "#######" };
+    private static final String[] ICON_STARK_CORNERD_ARC = { "......#", "......#", "......#", "......#", "#######" };
+    private static final String[] ICON_STARK_TARGET_ARC = { "..###..", ".#...#.", "#.....#", "#.....#", "#.....#",
+        ".#...#.", "..###.." };
+    private static final String[] ICON_STARK_TARGET_ARCCORE = { ".#.", "###", ".#." };
+    private static final String[] ICON_DOOMSDAY_SPARK_DOOMGLOW = { "...#...", "...#...", "..#.#..", "##...##",
+        "..#.#..", "...#...", "...#..." };
+    private static final String[] ICON_DOOMSDAY_EMBER_DOOMGLOW = { ".#.", "###", ".#." };
+    private static final String[] ICON_SPIDERMAN_WEBA_WEB = { "################", "###.##...##...##",
+        "##.##...##...##.", "#.#####.#...##..", "####..####..##..", "##.#...###...#..", "#..##.##..##.#..",
+        "#...###.....##..", "#.####.....#####", "###.##...###...#", "##....#..#......", "#.....#.##......",
+        "#..##..##.......", "#.#######.......", "###.....#.......", "##......##......" };
+    private static final String[] ICON_SPIDERMAN_WEBB_WEB = { "################", "##...##...##.###",
+        ".##...##...##.##", "..##...#.#####.#", "..##..####..####", "..#...###...#.##", "..#.##..##.##..#",
+        "..##.....###...#", "#####.....####.#", "#...###...##.###", "......#..#....##", "......##.#.....#",
+        ".......##..##..#", ".......#######.#", ".......#.....###", "......##......##" };
+    private static final String[] ICON_SPIDERMAN_HANGER_WEB = { "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#",
+        "#", "#" };
+    private static final String[] ICON_SPIDERMAN_HANGER_SPIDERRED = { "#.....#", ".#.#.#.", "..###..", "#######",
+        "..###..", ".#####.", "#.###.#", "#..#..#" };
+    private static final String[] ICON_FLAKE_SNOW = { "...#...", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.",
+        "...#..." };
+    private static final String[] ICON_FLAKESMALL_ICE = { "..#..", "..#..", "#####", "..#..", "..#.." };
     private static final String[] ICON_LEFT = { "...#", "..##", ".##.", "##..", ".##.", "..##", "...#" };
     private static final String[] ICON_RIGHT = { "#...", "##..", ".##.", "..##", ".##.", "##..", "#..." };
+    private static final String[] ICON_LIGHTS_SNOW = {
+        "##......................##......................##......................##",
+        "##......................##......................##......................##",
+        "##......................##......................##......................##" };
+    private static final String[] ICON_LIGHTS_ICE = {
+        "##......................##......................##......................##",
+        "##......................##......................##......................##",
+        "##......................##......................##......................##" };
+    private static final String[] ICON_LIGHTS_PINE = {
+        "######......######......######......######......######......######......######......######.....",
+        "......######......##..##......######......##..##......######......##..##......######......##..#",
+        "........##......................##......................##......................##.............",
+        "........##......................##......................##......................##............." };
+    private static final String[] ICON_LIGHTS_GLOW = {
+        "##......................##......................##......................##",
+        "##......................##......................##......................##",
+        "##......................##......................##......................##" };
+    private static final String[] ICON_HAT_SNOW = { ".##............", "####...........", "####...........",
+        ".##.###########", "....###########" };
+    private static final String[] ICON_HAT_ICE = { "###########" };
+    private static final String[] ICON_HAT_SANTA = { "...####.....", ".########...", "##########..", "##########..",
+        ".##########.", "..#########.", "...#########" };
+    private static final String[] ICON_HOLLY_SANTA = { ".###.", "##.##", "#####", ".###." };
+    private static final String[] ICON_HOLLY_PINE = { ".##.....##.", "####...####", "#####.#####", ".###...###." };
+    private static final String[] ICON_HOLLY_GLOW = { "#" };
+    private static final String[] ICON_TREE_SANTA = { ".#..", "....", "....", "...#", "....", "#..." };
+    private static final String[] ICON_TREE_PINE = { "....#....", "...###...", "..##.##..", "...###...", "..#.###..",
+        ".#####.#.", "..#####..", ".##.##.#.", "#########" };
+    private static final String[] ICON_TREE_GLOW = { ".#..", "....", "....", "....", "....", "#...", "....", "....",
+        "...#" };
+    private static final String[] ICON_GIFTRED_SANTA = { "####.####", "####.####", ".........", "####.####",
+        "####.####" };
+    private static final String[] ICON_GIFTRED_GLOW = { "..##.##..", "...###...", "....#....", "....#....", "#########",
+        "....#....", "....#...." };
+    private static final String[] ICON_GIFTGREEN_SNOW = { ".##.##.", "..###..", "...#...", "#######", "...#...",
+        "...#..." };
+    private static final String[] ICON_GIFTGREEN_PINE = { "###.###", ".......", "###.###", "###.###" };
+    private static final String[] ICON_CANE_SNOW = { "...##.", "....##", "##....", "......", "....##", "....##",
+        "......", "......", "....##" };
+    private static final String[] ICON_CANE_SANTA = { ".##...", "##....", "....##", "....##", "......", "......",
+        "....##", "....##" };
+    private static final String[] ICON_SNOWMAN_SNOW = { "..###..", "..#.#..", ".......", ".#####.", "#######",
+        "#######", ".#####." };
+    private static final String[] ICON_SNOWMAN_SANTA = { "..#..", ".###.", ".....", ".....", "#####" };
+    private static final String[] ICON_SNOWMAN_GLOW = { "#" };
+    private static final String[] ICON_SPIDERMAN_STRAND_SILK = {
+        "##............####............####............####............####............####............#",
+        "..###......###....###......###....###......###....###......###....###......###....###......###.",
+        ".....######..........######..........######..........######..........######..........######...." };
+    private static final String[] ICON_SPIDERMAN_MASK_SILK = { "#.......#", "###...###", ".##...##." };
+    private static final String[] ICON_SPIDERMAN_MASK_SPIDERRED = { "....#####....", "..###.#.###..", ".##.##.##.##.",
+        ".#.###.###.#.", "#..###.###..#", "#....#.#....#", "#.....#.....#", "##....#....##", ".##..#.#..##.",
+        ".#.###.###.#.", ".##.##.##.##.", "..##.#.#.##..", "...###.###...", "....#####...." };
+    private static final String[] ICON_SPIDERMAN_MASK_SPIDERLINE = { "...#.#...", ".#..#..#.", "#...#...#", "....#....",
+        "....#....", ".........", ".........", "....#....", "#...#...#", ".#..#..#.", "..#.#.#..", "....#...." };
+    private static final String[] ICON_SPIDERMAN_MASK_SPIDERDARK = { "##.......##", "#.##...##.#", "#...#.#...#",
+        ".#..#.#..#.", "..##...##.." };
+    private static final String[] ICON_SPIDERMAN_EMBLEM_SPIDERRED = { "...#####...", ".#########.", ".#.##.##.#.",
+        "##.#...#.##", "###.....###", "#..#...#..#", "###.....###", "##.#...#.##", ".#.##.##.#.", ".#########.",
+        "...#####..." };
+    private static final String[] ICON_SPIDERMAN_EMBLEM_SPIDERDARK = { ".#..#..#.", ".#.###.#.", "..#####..",
+        "##.###.##", "..#####..", ".#.###.#.", ".#..#..#." };
+    private static final String[] ICON_SPIDERMAN_CITYA_CITY = { "....#...........", "...###......##..",
+        "...#.#.###..##..", "##.###.#.#.####.", ".#.#.#.###.#.##.", "########.####.#.", "#.##.##.###.####",
+        "###.#########.##" };
+    private static final String[] ICON_SPIDERMAN_CITYA_CITYLIGHT = { "....#.........", "........#.....",
+        "#...#.......#.", "........#....#", ".#..#..#...#..", "...#.........#" };
+    private static final String[] ICON_SPIDERMAN_BOMB_CITY = { ".#", "##" };
+    private static final String[] ICON_SPIDERMAN_BOMB_CITYLIGHT = { "#...#", "##.##", ".....", "#####" };
+    private static final String[] ICON_SPIDERMAN_BOMB_PUMPKIN = { ".#####.", "#.###.#", "#..#..#", "#######", "#.....#",
+        ".#####." };
+    private static final String[] ICON_SPIDERMAN_CAMERA_SILK = { "...###...", "#######..", "###...###", ".........",
+        "....#....", ".........", ".........", "#########" };
+    private static final String[] ICON_SPIDERMAN_CAMERA_SPIDERDARK = { ".###.", "#...#", "#...#", "#...#", ".###." };
+    private static final String[] ICON_SPIDERMAN_CAMERA_SPIDERBLUE = { "###", "#.#", "###" };
+    private static final String[] ICON_SPIDERMAN_CAMERA_CITY = { "##.....##", "##.....##", "##.....##", "###...###" };
+    private static final String[] ICON_SPIDERMAN_CAMERA_CITYLIGHT = { "##" };
+    private static final String[] ICON_DOOMSDAY_HEM_DOOMCLOAK = {
+        "#######.#######.#######.#######.#######.#######.#######.#######.#######.#######.#######.#######",
+        ".#####...#####...#####...#####...#####...#####...#####...#####...#####...#####...#####...#####.",
+        "..###.....###.....###.....###.....###.....###.....###.....###.....###.....###.....###.....###..",
+        "...#.......#.......#.......#.......#.......#.......#.......#.......#.......#.......#.......#..." };
+    private static final String[] ICON_DOOMSDAY_MASK_DOOMSTEEL = { "..#####..", ".#######.", ".#######.", "...###...",
+        "#...#...#", "####.####", ".###.###.", ".#.....#.", ".#.#.#.#.", "..#####.." };
+    private static final String[] ICON_DOOMSDAY_MASK_DOOMIRON = { "#.......#", "###...###", "...#.#...", "....#....",
+        "#...#...#", "#.#####.#", "..#.#.#.." };
+    private static final String[] ICON_DOOMSDAY_MASK_DOOMGLOW = { "##...##" };
+    private static final String[] ICON_DOOMSDAY_MASK_DOOMCLOAK = { "....#####....", "..#########..", ".###.....###.",
+        ".##.......##.", "##.........##", "##.........##", "##.........##", "##.........##", "##.........##",
+        ".#.........#.", ".##.......##.", "..##.....##..", "..#########.." };
+    private static final String[] ICON_DOOMSDAY_MASK_DOOMGOLD = { "#.........#" };
+    private static final String[] ICON_DOOMSDAY_CLASP_DOOMIRON = { ".###.", "#...#", "#...#", "#...#", ".###." };
+    private static final String[] ICON_DOOMSDAY_CLASP_DOOMGLOW = { "#" };
+    private static final String[] ICON_DOOMSDAY_CLASP_DOOMGOLD = { "..#####..", ".##...##.", "##.###.##", "##.#.#.##",
+        "##.###.##", ".##...##.", "..#####.." };
+    private static final String[] ICON_DOOMSDAY_CASTLE_DOOMIRON = { "...........#...........",
+        "..#.......###.......#..", ".###..#..#####..#..###.", ".#.#.###.##.##.###.#.#.", ".###.#.#.#####.#.#.###.",
+        ".##########.##########.", "###.#######.#######.###", "#######################" };
+    private static final String[] ICON_DOOMSDAY_CASTLE_DOOMGLOW = { "#........#........#", "....#.........#....",
+        ".........#.........", ".#.......#.......#." };
+    private static final String[] ICON_DOOMSDAY_BRAZIER_DOOMGLOW = { "..#..", ".##..", ".###.", "#####" };
+    private static final String[] ICON_DOOMSDAY_BRAZIER_DOOMGOLD = { "#####", ".###.", "..#..", ".###." };
+    private static final String[] ICON_DOOMSDAY_CLOCK_DOOMSTEEL = { ".##.##.", "###.###", "###.###", "###...#",
+        "#######", ".#####." };
+    private static final String[] ICON_DOOMSDAY_CLOCK_DOOMIRON = { "#..", "#..", "#..", "###" };
+    private static final String[] ICON_DOOMSDAY_CLOCK_DOOMGOLD = { "..#####..", ".#.....#.", "#.......#", "#.......#",
+        "#.......#", "#.......#", ".#.....#.", "..#####.." };
+    private static final String[] ICON_STARK_CIRCUIT_ARC = {
+        "##########..............##########..............##########..............##########.............",
+        "..........#............#..........#............#..........#............#..........#............",
+        "...........#####..#####............#####..#####............#####..#####............#####..#####" };
+    private static final String[] ICON_STARK_CIRCUIT_ARCCORE = {
+        "##......................##......................##......................##" };
+    private static final String[] ICON_STARK_HELMET_STARKRED = { "....#####....", "..#########..", ".###########.",
+        ".##..###..##.", "###...#...###", "##.........##", "##.........##", "##.........##", ".#.........#.",
+        ".#.........#.", ".##.......##.", "..#.......#..", "..##.....##..", "...##...##...", "....#####...." };
+    private static final String[] ICON_STARK_HELMET_STARKGOLD = { ".##...##.", ".###.###.", "#########", "#..###..#",
+        "#...#...#", "#########", ".#######.", "..#####..", "..#...#..", "..#####.." };
+    private static final String[] ICON_STARK_HELMET_ARCCORE = { "##...##" };
+    private static final String[] ICON_STARK_HELMET_STARKDARK = { "...##...##...", ".....#.#.....", "#...........#",
+        "#...........#", ".............", ".#...###...#.", ".............", "..#.......#..", "...#.....#..." };
+    private static final String[] ICON_STARK_HELMET_STARKSHADE = { "#.......#", ".#.....#.", ".#.....#.", ".........",
+        "...###..." };
+    private static final String[] ICON_STARK_REACTOR_ARC = { "..#####..", ".##.#.##.", "##.....##", "#.......#",
+        "##.....##", "#.......#", "##.....##", ".##.#.##.", "..#####.." };
+    private static final String[] ICON_STARK_REACTOR_ARCCORE = { ".###.", "#####", "#####", "#####", ".###." };
+    private static final String[] ICON_STARK_REACTOR_STARKSTEEL = { "...#####...", ".##.....##.", ".#..#.#..#.",
+        "#..#...#..#", "#.#.....#.#", "#.........#", "#.#.....#.#", "#..#...#..#", ".#..#.#..#.", ".##.....##.",
+        "...#####..." };
+    private static final String[] ICON_STARK_ROBOT_STARKGOLD = { "......#.", ".....#.#", "........", "........",
+        ".###....", "#####..." };
+    private static final String[] ICON_STARK_ROBOT_STARKSTEEL = { "..####..", ".##..##.", "##.....#", "#.......",
+        "##......", ".##....." };
+    private static final String[] ICON_STARK_CELL_ARC = { "###", "#.#", "#.#", "###" };
+    private static final String[] ICON_STARK_CELL_ARCCORE = { "#", "#" };
+    private static final String[] ICON_STARK_CELL_STARKSTEEL = { ".###.", "#####", ".....", ".....", ".....", ".....",
+        "#####", ".###." };
+    private static final String[] ICON_STARK_GAUNTLET_STARKRED = { "#.#.#..", "#.#.#..", "#####.#", "#...###",
+        "#...##.", "#...#.." };
+    private static final String[] ICON_STARK_GAUNTLET_STARKGOLD = { "#.#.#..", ".......", "......#", ".......",
+        ".......", ".......", ".......", ".###..." };
+    private static final String[] ICON_STARK_GAUNTLET_ARC = { "###", "#.#", "###" };
+    private static final String[] ICON_STARK_GAUNTLET_ARCCORE = { "#" };
+    private static final String[] ICON_STARK_TOWER_ARC = { "....#", ".....", ".#.#.", ".....", "#.#.#" };
+    private static final String[] ICON_STARK_TOWER_STARKSTEEL = { "....#....", "...##....", "..###....", ".######..",
+        ".#.#.####", ".#######.", "#.#.#.#..", "#######.." };
 
     public static final String[] THEME_IDS = { "modern", "minecraft", "doomsday", "stark", "xmen", "spiderman",
-        "invincible" };
+        "invincible", "christmas" };
     public static final String[] THEME_NAMES = { "Modern", "Minecraft", "Avengers: Doomsday", "Stark Industries",
-        "X-Men", "Spider-Man", "Invincible" };
+        "X-Men", "Spider-Man", "Invincible", "Christmas" };
     /**
      * One row per theme: window, bar, well, line, key, keyLit, keyHover, hero, heroLit, heroDeep, villain, gold, text,
      * muted, heroText, title, badge, tabText, idle, bright, keyText, danger, ok, barKey, popup, rim, rimLow, edge,
-     * select, onHero, onVillain, spawn, onSpawn, shade, shadeLow.
+     * select, onHero, onVillain, spawn, onSpawn, shade, shadeLow, snow, ice, santa, pine, glow, silk, web, spiderRed,
+     * spiderLine, spiderDark, spiderBlue, city, cityLight, pumpkin, doomSteel, doomIron, doomGlow, doomCloak, doomGold,
+     * starkRed, starkGold, arc, arcCore, starkSteel, starkDark, starkShade.
      */
     private static final int[][] THEME_COLORS = {
         { 0xFF1A2033, 0xFF0E1220, 0xFF0B0E18, 0xFF323B57, 0xFF29324C, 0xFF3D4869, 0xFF38456A, 0xFF2C62C4, 0xFF4A86EE,
             0xFF1E4690, 0xFFB32E34, 0xFFFFC83D, 0xFFE6EAF5, 0xFF97A1BC, 0xFF8DB8FF, 0xFFB1B5BE, 0xFFFFC83D, 0xFF97A1BC,
             0xFF97A1BC, 0xFFFFFFFF, 0xFFE0E0E0, 0xFFFF8A8A, 0xFF77DD77, 0xFF0E1220, 0xFF1A2033, 0xFF323B57, 0xFF0E1220,
-            0xFF000000, 0xFF1E4690, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF2C62C4, 0xFFFFFFFF, 0x90080A10, 0xB0080A10 },
+            0xFF000000, 0xFF1E4690, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF2C62C4, 0xFFFFFFFF, 0x90080A10, 0xB0080A10, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
         { 0, 0, 0xFF202020, 0xFF555555, 0xFF333333, 0xFF555555, 0xFF333333, 0xFF3A5A8A, 0xFF3A5A8A, 0xFF3A5A8A,
             0xFF8A3A3A, 0xFFFFFFA0, 0xFFFFFFFF, 0xFFAAAAAA, 0xFF8DB8FF, 0xFFFFFFFF, 0xFFFFFFA0, 0, 0, 0xFFFFFFFF, 0,
-            0xFFFF8A8A, 0xFF77DD77, 0, 0xFF2A2A2A, 0, 0, 0, 0xFF3A5A8A, 0, 0, 0xFF3A5A8A, 0, 0xC0101010, 0xD0101010 },
+            0xFFFF8A8A, 0xFF77DD77, 0, 0xFF2A2A2A, 0, 0, 0, 0xFF3A5A8A, 0, 0, 0xFF3A5A8A, 0, 0xC0101010, 0xD0101010, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
         { 0xFF14211A, 0xFF0A120E, 0xFF08100B, 0xFF35523F, 0xFF25382C, 0xFF48644F, 0xFF355340, 0xFF23804A, 0xFF26874E,
             0xFF145230, 0xFFA62B2B, 0xFFDDBB62, 0xFFE3EBE4, 0xFF93A898, 0xFF8FE0A8, 0xFFC9D2CC, 0xFFDDBB62, 0xFF93A898,
             0xFF93A898, 0xFFFFFFFF, 0xFFE0E0E0, 0xFFFF8A8A, 0xFF77DD77, 0xFF0A120E, 0xFF14211A, 0xFF35523F, 0xFF0A120E,
-            0xFF000000, 0xFF145230, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF23804A, 0xFFFFFFFF, 0x90080A10, 0xB0080A10 },
+            0xFF000000, 0xFF145230, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF23804A, 0xFFFFFFFF, 0x90080A10, 0xB0080A10, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFFB4C0B9, 0xFF5F7067, 0xFF6BFF95, 0xFF1F7A45, 0xFFDDBB62, 0, 0, 0, 0, 0, 0,
+            0 },
         { 0xFF24272B, 0xFF131518, 0xFF101214, 0xFF4A5058, 0xFF353A40, 0xFF5C646D, 0xFF4A525B, 0xFF1F7F99, 0xFFC9F6FF,
             0xFF58C4E0, 0xFFB02A24, 0xFF86E6FF, 0xFFEDF0F2, 0xFFA3ABB3, 0xFF86E6FF, 0xFFEDF0F2, 0xFF86E6FF, 0xFFA3ABB3,
             0xFFA3ABB3, 0xFFFFFFFF, 0xFFE0E0E0, 0xFFFF8A8A, 0xFF77DD77, 0xFF131518, 0xFF24272B, 0xFF4A5058, 0xFF131518,
-            0xFF000000, 0xFF1B5566, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF9DEBFF, 0xFF0A1A20, 0x90080A10, 0xB0080A10 },
+            0xFF000000, 0xFF1B5566, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF9DEBFF, 0xFF0A1A20, 0x90080A10, 0xB0080A10, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFFC2332B, 0xFFEDBE4F, 0xFF58C4E0, 0xFFEFFCFF, 0xFF8F9AA5,
+            0xFF4A0F10, 0xFFB5822F },
         { 0xFF16275E, 0xFFF7C325, 0xFF0C1638, 0xFF3B53A0, 0xFF263C82, 0xFF4A64B8, 0xFF3A54A6, 0xFF2E6BE0, 0xFFFFDD66,
             0xFFD99A10, 0xFFB3262E, 0xFFFFD23F, 0xFFF0F3FF, 0xFFA9B7E2, 0xFF9CC2FF, 0xFF14204A, 0xFFA5101A, 0xFF2B2A33,
             0xFFA9B7E2, 0xFFFFFFFF, 0xFFE0E0E0, 0xFFFF8A8A, 0xFF77DD77, 0xFF16275E, 0xFF16275E, 0xFF3B53A0, 0xFF0C1638,
-            0xFF000000, 0xFF2A4CA8, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF7C325, 0xFF14204A, 0x90080A10, 0xB0080A10 },
+            0xFF000000, 0xFF2A4CA8, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF7C325, 0xFF14204A, 0x90080A10, 0xB0080A10, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
         { 0xFF14255A, 0xFFA3121E, 0xFF0A1230, 0xFF41548F, 0xFF22366F, 0xFF48609F, 0xFF34498A, 0xFF2A62D4, 0xFFDB2A37,
             0xFF8E0F1A, 0xFFB3212B, 0xFFFFFFFF, 0xFFEEF1FA, 0xFFA6B3D6, 0xFF9CC2FF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF6C9CC,
             0xFFA6B3D6, 0xFFFFFFFF, 0xFFE0E0E0, 0xFFFF8A8A, 0xFF77DD77, 0xFF14255A, 0xFF14255A, 0xFF41548F, 0xFF0A1230,
-            0xFF000000, 0xFF24489C, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFCC1F2D, 0xFFFFFFFF, 0x90080A10, 0xB0080A10 },
+            0xFF000000, 0xFF24489C, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFCC1F2D, 0xFFFFFFFF, 0x90080A10, 0xB0080A10, 0, 0, 0, 0,
+            0, 0xFFFFFFFF, 0xFFA9B8E0, 0xFFE0303D, 0xFF8E0F1A, 0xFF0B0E1C, 0xFF3D6BE0, 0xFF5468AB, 0xFFFFD76A,
+            0xFFFF962B, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
         { 0xFF1A1C22, 0xFF35A7DC, 0xFF0E0F13, 0xFF454A56, 0xFF2C2F38, 0xFF525866, 0xFF414652, 0xFF1878AE, 0xFFFFE75C,
             0xFFE0A800, 0xFFB5202B, 0xFFFFD91F, 0xFFF5F5F2, 0xFFA6ABB6, 0xFF6FCBF5, 0xFF0F1115, 0xFF0F1115, 0xFF0F1115,
             0xFFA6ABB6, 0xFFFFFFFF, 0xFFE0E0E0, 0xFFFF8A8A, 0xFF77DD77, 0xFF1A1C22, 0xFF1A1C22, 0xFF454A56, 0xFF0E0F13,
-            0xFF000000, 0xFF17587F, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFD91F, 0xFF0F1115, 0x90080A10, 0xB0080A10 } };
-    private static final boolean[] THEME_VANILLA = { false, true, false, false, false, false, false };
+            0xFF000000, 0xFF17587F, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFD91F, 0xFF0F1115, 0x90080A10, 0xB0080A10, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+        { 0xFF14352A, 0xFFA81C2B, 0xFF0B2019, 0xFF3F6B58, 0xFF21493B, 0xFF3E6B59, 0xFF2F5E4D, 0xFF23804A, 0xFFE2434F,
+            0xFF8E1420, 0xFFB3262E, 0xFFFFD66B, 0xFFF4F1E6, 0xFFA9C4B6, 0xFF93E3AE, 0xFFFFFFFF, 0xFFFFD66B, 0xFFFBDDDD,
+            0xFFA9C4B6, 0xFFFFFFFF, 0xFFE0E0E0, 0xFFFF8A8A, 0xFF77DD77, 0xFF14352A, 0xFF14352A, 0xFF3F6B58, 0xFF0B2019,
+            0xFF000000, 0xFF2B6B4B, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFC8283A, 0xFFFFFFFF, 0x90080A10, 0xB0080A10, 0xFFFFFFFF,
+            0xFFA9DCF5, 0xFFDC2F3E, 0xFF2FA35A, 0xFFFFD34D, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0 } };
+    private static final boolean[] THEME_VANILLA = { false, true, false, false, false, false, false, false };
     /** Kept while the game runs; save it yourself in onTheme to keep it longer. */
     private static int theme;
 
@@ -65,6 +254,24 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
     public final Label found = new Label(254, 8, 122, 9);
     public final Button done = new Button(384, 4, 15, 15);
     public final Slot preview = new Slot(8, 28, 100, 138);
+    public final Icon starkCornerAArc = new Icon(12, 32, 7, 5);
+    public final Icon starkCornerBArc = new Icon(97, 32, 7, 5);
+    public final Icon starkCornerCArc = new Icon(12, 148, 7, 5);
+    public final Icon starkCornerDArc = new Icon(97, 148, 7, 5);
+    public final Icon starkTargetArc = new Icon(92, 44, 7, 7);
+    public final Icon starkTargetArcCore = new Icon(94, 46, 3, 3);
+    public final Icon doomsdaySparkADoomGlow = new Icon(14, 34, 7, 7);
+    public final Icon doomsdayEmberADoomGlow = new Icon(91, 40, 3, 3);
+    public final Icon doomsdayEmberBDoomGlow = new Icon(14, 72, 3, 3);
+    public final Icon doomsdaySparkBDoomGlow = new Icon(94, 66, 7, 7);
+    public final Icon spidermanWebAWeb = new Icon(9, 29, 16, 16);
+    public final Icon spidermanWebBWeb = new Icon(91, 29, 16, 16);
+    public final Icon spidermanHangerWeb = new Icon(33, 29, 1, 13);
+    public final Icon spidermanHangerSpiderRed = new Icon(30, 41, 7, 8);
+    public final Icon xmasFlakeASnow = new Icon(14, 34, 7, 7);
+    public final Icon xmasFlakeBIce = new Icon(90, 40, 5, 5);
+    public final Icon xmasFlakeCIce = new Icon(13, 72, 5, 5);
+    public final Icon xmasFlakeDSnow = new Icon(94, 66, 7, 7);
     public final Label heroName = new Label(8, 171, 100, 9);
     public final Button skinPrev = new Button(8, 183, 16, 16);
     public final Label skinName = new Label(24, 187, 68, 9);
@@ -78,6 +285,174 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
     public final Button bind = new Button(260, 175, 136, 18);
     public final Button cancel = new Button(114, 199, 100, 19);
     public final Button apply = new Button(218, 199, 178, 19);
+    public final Panel xmasSnowTop = new Panel(8, -2, 390, 2);
+    public final Panel xmasSnowTopA = new Panel(40, -3, 58, 1);
+    public final Panel xmasSnowTopB = new Panel(150, -3, 84, 1);
+    public final Panel xmasSnowTopC = new Panel(290, -3, 66, 1);
+    public final Icon xmasLightsASnow = new Icon(32, 1, 74, 3);
+    public final Icon xmasLightsAIce = new Icon(26, 1, 74, 3);
+    public final Icon xmasLightsAPine = new Icon(12, 0, 95, 4);
+    public final Icon xmasLightsAGlow = new Icon(14, 1, 74, 3);
+    public final Icon xmasLightsBSnow = new Icon(128, 1, 74, 3);
+    public final Icon xmasLightsBIce = new Icon(122, 1, 74, 3);
+    public final Icon xmasLightsBPine = new Icon(108, 0, 95, 4);
+    public final Icon xmasLightsBGlow = new Icon(110, 1, 74, 3);
+    public final Icon xmasLightsCSnow = new Icon(224, 1, 74, 3);
+    public final Icon xmasLightsCIce = new Icon(218, 1, 74, 3);
+    public final Icon xmasLightsCPine = new Icon(204, 0, 95, 4);
+    public final Icon xmasLightsCGlow = new Icon(206, 1, 74, 3);
+    public final Icon xmasLightsDSnow = new Icon(320, 1, 74, 3);
+    public final Icon xmasLightsDIce = new Icon(314, 1, 74, 3);
+    public final Icon xmasLightsDPine = new Icon(300, 0, 95, 4);
+    public final Icon xmasLightsDGlow = new Icon(302, 1, 74, 3);
+    public final Icon xmasHatSnow = new Icon(-6, -3, 15, 5);
+    public final Icon xmasHatIce = new Icon(-2, 2, 11, 1);
+    public final Icon xmasHatSanta = new Icon(-4, -7, 12, 7);
+    public final Icon xmasHollySanta = new Icon(400, -3, 5, 4);
+    public final Icon xmasHollyPine = new Icon(397, -6, 11, 4);
+    public final Icon xmasHollyGlow = new Icon(402, -2, 1, 1);
+    public final Icon xmasTreeASanta = new Icon(17, 220, 4, 6);
+    public final Icon xmasTreeAPine = new Icon(14, 218, 9, 9);
+    public final Icon xmasTreeAGlow = new Icon(17, 217, 4, 9);
+    public final Icon xmasGiftASanta = new Icon(26, 221, 9, 5);
+    public final Icon xmasGiftAGlow = new Icon(26, 219, 9, 7);
+    public final Icon xmasGiftBSnow = new Icon(37, 220, 7, 6);
+    public final Icon xmasGiftBPine = new Icon(37, 222, 7, 4);
+    public final Icon xmasCaneASnow = new Icon(50, 217, 6, 9);
+    public final Icon xmasCaneASanta = new Icon(50, 217, 6, 8);
+    public final Icon xmasSnowmanSnow = new Icon(202, 219, 7, 7);
+    public final Icon xmasSnowmanSanta = new Icon(203, 217, 5, 5);
+    public final Icon xmasSnowmanGlow = new Icon(205, 220, 1, 1);
+    public final Icon xmasCaneBSnow = new Icon(334, 217, 6, 9);
+    public final Icon xmasCaneBSanta = new Icon(334, 217, 6, 8);
+    public final Icon xmasGiftCSnow = new Icon(346, 220, 7, 6);
+    public final Icon xmasGiftCPine = new Icon(346, 222, 7, 4);
+    public final Icon xmasGiftDSanta = new Icon(356, 221, 9, 5);
+    public final Icon xmasGiftDGlow = new Icon(356, 219, 9, 7);
+    public final Icon xmasTreeBSanta = new Icon(371, 220, 4, 6);
+    public final Icon xmasTreeBPine = new Icon(368, 218, 9, 9);
+    public final Icon xmasTreeBGlow = new Icon(371, 217, 4, 9);
+    public final Icon xmasTreeCSanta = new Icon(383, 220, 4, 6);
+    public final Icon xmasTreeCPine = new Icon(380, 218, 9, 9);
+    public final Icon xmasTreeCGlow = new Icon(383, 217, 4, 9);
+    public final Panel xmasGroundLow = new Panel(6, 229, 392, 1);
+    public final Panel xmasGround = new Panel(3, 226, 398, 3);
+    public final Panel xmasGroundA = new Panel(10, 225, 34, 1);
+    public final Panel xmasGroundB = new Panel(180, 225, 52, 1);
+    public final Panel xmasGroundC = new Panel(352, 225, 40, 1);
+    public final Panel spidermanTrimBlue = new Panel(6, -2, 392, 2);
+    public final Icon spidermanStrandASilk = new Icon(10, 0, 95, 3);
+    public final Icon spidermanStrandBSilk = new Icon(106, 0, 95, 3);
+    public final Icon spidermanStrandCSilk = new Icon(202, 0, 95, 3);
+    public final Icon spidermanStrandDSilk = new Icon(298, 0, 95, 3);
+    public final Icon spidermanMaskSilk = new Icon(-5, -2, 9, 3);
+    public final Icon spidermanMaskSpiderRed = new Icon(-7, -7, 13, 14);
+    public final Icon spidermanMaskSpiderLine = new Icon(-5, -6, 9, 12);
+    public final Icon spidermanMaskSpiderDark = new Icon(-6, -3, 11, 5);
+    public final Icon spidermanEmblemSpiderRed = new Icon(396, -7, 11, 11);
+    public final Icon spidermanEmblemSpiderDark = new Icon(397, -5, 9, 7);
+    public final Panel spidermanBaseRed = new Panel(3, 226, 398, 2);
+    public final Panel spidermanBaseBlue = new Panel(6, 228, 392, 1);
+    public final Icon spidermanCityACity = new Icon(12, 218, 16, 8);
+    public final Icon spidermanCityACityLight = new Icon(12, 220, 14, 6);
+    public final Icon spidermanCityBCity = new Icon(28, 218, 16, 8);
+    public final Icon spidermanCityBCityLight = new Icon(28, 220, 14, 6);
+    public final Icon spidermanBombACity = new Icon(50, 218, 2, 2);
+    public final Icon spidermanBombACityLight = new Icon(49, 221, 5, 4);
+    public final Icon spidermanBombAPumpkin = new Icon(48, 220, 7, 6);
+    public final Icon spidermanCameraSilk = new Icon(198, 218, 9, 8);
+    public final Icon spidermanCameraSpiderDark = new Icon(200, 220, 5, 5);
+    public final Icon spidermanCameraSpiderBlue = new Icon(201, 221, 3, 3);
+    public final Icon spidermanCameraCity = new Icon(198, 221, 9, 4);
+    public final Icon spidermanCameraCityLight = new Icon(205, 219, 2, 1);
+    public final Icon spidermanBombBCity = new Icon(351, 218, 2, 2);
+    public final Icon spidermanBombBCityLight = new Icon(350, 221, 5, 4);
+    public final Icon spidermanBombBPumpkin = new Icon(349, 220, 7, 6);
+    public final Icon spidermanCityCCity = new Icon(360, 218, 16, 8);
+    public final Icon spidermanCityCCityLight = new Icon(360, 220, 14, 6);
+    public final Icon spidermanCityDCity = new Icon(376, 218, 16, 8);
+    public final Icon spidermanCityDCityLight = new Icon(376, 220, 14, 6);
+    public final Panel doomsdayTrimIron = new Panel(6, -2, 392, 1);
+    public final Panel doomsdayTrimGold = new Panel(6, -1, 392, 1);
+    public final Icon doomsdayHemADoomCloak = new Icon(10, 0, 95, 4);
+    public final Icon doomsdayHemBDoomCloak = new Icon(106, 0, 95, 4);
+    public final Icon doomsdayHemCDoomCloak = new Icon(202, 0, 95, 4);
+    public final Icon doomsdayHemDDoomCloak = new Icon(298, 0, 95, 4);
+    public final Icon doomsdayMaskDoomSteel = new Icon(-4, -5, 9, 10);
+    public final Icon doomsdayMaskDoomIron = new Icon(-4, -3, 9, 7);
+    public final Icon doomsdayMaskDoomGlow = new Icon(-3, -1, 7, 1);
+    public final Icon doomsdayMaskDoomCloak = new Icon(-6, -7, 13, 13);
+    public final Icon doomsdayMaskDoomGold = new Icon(-5, 4, 11, 1);
+    public final Icon doomsdayClaspDoomIron = new Icon(399, -5, 5, 5);
+    public final Icon doomsdayClaspDoomGlow = new Icon(401, -3, 1, 1);
+    public final Icon doomsdayClaspDoomGold = new Icon(397, -6, 9, 7);
+    public final Panel doomsdayBaseGold = new Panel(3, 226, 398, 1);
+    public final Panel doomsdayBaseIron = new Panel(6, 227, 392, 2);
+    public final Icon doomsdayCastleADoomIron = new Icon(12, 218, 23, 8);
+    public final Icon doomsdayCastleADoomGlow = new Icon(14, 221, 19, 4);
+    public final Icon doomsdayFireADoomGlow = new Icon(42, 218, 5, 4);
+    public final Icon doomsdayFireADoomGold = new Icon(42, 222, 5, 4);
+    public final Icon doomsdayClockDoomSteel = new Icon(199, 219, 7, 6);
+    public final Icon doomsdayClockDoomIron = new Icon(202, 219, 3, 4);
+    public final Icon doomsdayClockDoomGold = new Icon(198, 218, 9, 8);
+    public final Icon doomsdayFireBDoomGlow = new Icon(184, 218, 5, 4);
+    public final Icon doomsdayFireBDoomGold = new Icon(184, 222, 5, 4);
+    public final Icon doomsdayFireCDoomGlow = new Icon(216, 218, 5, 4);
+    public final Icon doomsdayFireCDoomGold = new Icon(216, 222, 5, 4);
+    public final Icon doomsdayFireDDoomGlow = new Icon(357, 218, 5, 4);
+    public final Icon doomsdayFireDDoomGold = new Icon(357, 222, 5, 4);
+    public final Icon doomsdayCastleBDoomIron = new Icon(369, 218, 23, 8);
+    public final Icon doomsdayCastleBDoomGlow = new Icon(371, 221, 19, 4);
+    public final Panel starkTrimRed = new Panel(6, -2, 392, 2);
+    public final Panel starkTrimGoldA = new Panel(40, -2, 36, 2);
+    public final Panel starkTrimGoldB = new Panel(136, -2, 36, 2);
+    public final Panel starkTrimGoldC = new Panel(232, -2, 36, 2);
+    public final Panel starkTrimGoldD = new Panel(328, -2, 36, 2);
+    public final Icon starkCircuitAArc = new Icon(10, 0, 95, 3);
+    public final Icon starkCircuitAArcCore = new Icon(26, 2, 74, 1);
+    public final Icon starkCircuitBArc = new Icon(106, 0, 95, 3);
+    public final Icon starkCircuitBArcCore = new Icon(122, 2, 74, 1);
+    public final Icon starkCircuitCArc = new Icon(202, 0, 95, 3);
+    public final Icon starkCircuitCArcCore = new Icon(218, 2, 74, 1);
+    public final Icon starkCircuitDArc = new Icon(298, 0, 95, 3);
+    public final Icon starkCircuitDArcCore = new Icon(314, 2, 74, 1);
+    public final Icon starkHelmetStarkRed = new Icon(-7, -7, 13, 15);
+    public final Icon starkHelmetStarkGold = new Icon(-5, -4, 9, 10);
+    public final Icon starkHelmetArcCore = new Icon(-4, 0, 7, 1);
+    public final Icon starkHelmetStarkDark = new Icon(-7, -1, 13, 9);
+    public final Icon starkHelmetStarkShade = new Icon(-5, 2, 9, 5);
+    public final Icon starkReactorArc = new Icon(397, -6, 9, 9);
+    public final Icon starkReactorArcCore = new Icon(399, -4, 5, 5);
+    public final Icon starkReactorStarkSteel = new Icon(396, -7, 11, 11);
+    public final Panel starkBaseRed = new Panel(3, 226, 398, 2);
+    public final Panel starkBaseGold = new Panel(6, 228, 392, 1);
+    public final Panel starkBaseArc = new Panel(186, 226, 32, 2);
+    public final Icon starkRobotAStarkGold = new Icon(14, 220, 8, 6);
+    public final Icon starkRobotAStarkSteel = new Icon(14, 218, 8, 6);
+    public final Icon starkCellAArc = new Icon(28, 220, 3, 4);
+    public final Icon starkCellAArcCore = new Icon(29, 221, 1, 2);
+    public final Icon starkCellAStarkSteel = new Icon(27, 218, 5, 8);
+    public final Icon starkCellBArc = new Icon(35, 220, 3, 4);
+    public final Icon starkCellBArcCore = new Icon(36, 221, 1, 2);
+    public final Icon starkCellBStarkSteel = new Icon(34, 218, 5, 8);
+    public final Icon starkGauntletAStarkRed = new Icon(45, 219, 7, 6);
+    public final Icon starkGauntletAStarkGold = new Icon(45, 218, 7, 8);
+    public final Icon starkGauntletAArc = new Icon(46, 222, 3, 3);
+    public final Icon starkGauntletAArcCore = new Icon(47, 223, 1, 1);
+    public final Icon starkTowerArc = new Icon(199, 220, 5, 5);
+    public final Icon starkTowerStarkSteel = new Icon(198, 218, 9, 8);
+    public final Icon starkGauntletBStarkRed = new Icon(351, 219, 7, 6);
+    public final Icon starkGauntletBStarkGold = new Icon(351, 218, 7, 8);
+    public final Icon starkGauntletBArc = new Icon(352, 222, 3, 3);
+    public final Icon starkGauntletBArcCore = new Icon(353, 223, 1, 1);
+    public final Icon starkCellCArc = new Icon(364, 220, 3, 4);
+    public final Icon starkCellCArcCore = new Icon(365, 221, 1, 2);
+    public final Icon starkCellCStarkSteel = new Icon(363, 218, 5, 8);
+    public final Icon starkCellDArc = new Icon(371, 220, 3, 4);
+    public final Icon starkCellDArcCore = new Icon(372, 221, 1, 2);
+    public final Icon starkCellDStarkSteel = new Icon(370, 218, 5, 8);
+    public final Icon starkRobotBStarkGold = new Icon(380, 220, 8, 6);
+    public final Icon starkRobotBStarkSteel = new Icon(380, 218, 8, 6);
 
     protected HeroConfiguratorMenuLayout() {
         super(404, 226, 0x90080A10, 0xB0080A10);
@@ -88,6 +463,42 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
         done.icon = ICON_CLOSE;
         done.exits = true;
         done.tooltip = new String[] { "Close" };
+        starkCornerAArc.rows = ICON_STARK_CORNERA_ARC;
+        starkCornerAArc.shadow = false;
+        starkCornerBArc.rows = ICON_STARK_CORNERB_ARC;
+        starkCornerBArc.shadow = false;
+        starkCornerCArc.rows = ICON_STARK_CORNERC_ARC;
+        starkCornerCArc.shadow = false;
+        starkCornerDArc.rows = ICON_STARK_CORNERD_ARC;
+        starkCornerDArc.shadow = false;
+        starkTargetArc.rows = ICON_STARK_TARGET_ARC;
+        starkTargetArc.shadow = false;
+        starkTargetArcCore.rows = ICON_STARK_TARGET_ARCCORE;
+        starkTargetArcCore.shadow = false;
+        doomsdaySparkADoomGlow.rows = ICON_DOOMSDAY_SPARK_DOOMGLOW;
+        doomsdaySparkADoomGlow.shadow = false;
+        doomsdayEmberADoomGlow.rows = ICON_DOOMSDAY_EMBER_DOOMGLOW;
+        doomsdayEmberADoomGlow.shadow = false;
+        doomsdayEmberBDoomGlow.rows = ICON_DOOMSDAY_EMBER_DOOMGLOW;
+        doomsdayEmberBDoomGlow.shadow = false;
+        doomsdaySparkBDoomGlow.rows = ICON_DOOMSDAY_SPARK_DOOMGLOW;
+        doomsdaySparkBDoomGlow.shadow = false;
+        spidermanWebAWeb.rows = ICON_SPIDERMAN_WEBA_WEB;
+        spidermanWebAWeb.shadow = false;
+        spidermanWebBWeb.rows = ICON_SPIDERMAN_WEBB_WEB;
+        spidermanWebBWeb.shadow = false;
+        spidermanHangerWeb.rows = ICON_SPIDERMAN_HANGER_WEB;
+        spidermanHangerWeb.shadow = false;
+        spidermanHangerSpiderRed.rows = ICON_SPIDERMAN_HANGER_SPIDERRED;
+        spidermanHangerSpiderRed.shadow = false;
+        xmasFlakeASnow.rows = ICON_FLAKE_SNOW;
+        xmasFlakeASnow.shadow = false;
+        xmasFlakeBIce.rows = ICON_FLAKESMALL_ICE;
+        xmasFlakeBIce.shadow = false;
+        xmasFlakeCIce.rows = ICON_FLAKESMALL_ICE;
+        xmasFlakeCIce.shadow = false;
+        xmasFlakeDSnow.rows = ICON_FLAKE_SNOW;
+        xmasFlakeDSnow.shadow = false;
         heroName.text = "Ultron Prime";
         heroName.align = 0;
         heroName.scroll = true;
@@ -112,6 +523,294 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
         cancel.text = tr("gui.cancel");
         cancel.exits = true;
         apply.text = tr("gui.fiskcompanions.apply");
+        xmasLightsASnow.rows = ICON_LIGHTS_SNOW;
+        xmasLightsASnow.shadow = false;
+        xmasLightsAIce.rows = ICON_LIGHTS_ICE;
+        xmasLightsAIce.shadow = false;
+        xmasLightsAPine.rows = ICON_LIGHTS_PINE;
+        xmasLightsAPine.shadow = false;
+        xmasLightsAGlow.rows = ICON_LIGHTS_GLOW;
+        xmasLightsAGlow.shadow = false;
+        xmasLightsBSnow.rows = ICON_LIGHTS_SNOW;
+        xmasLightsBSnow.shadow = false;
+        xmasLightsBIce.rows = ICON_LIGHTS_ICE;
+        xmasLightsBIce.shadow = false;
+        xmasLightsBPine.rows = ICON_LIGHTS_PINE;
+        xmasLightsBPine.shadow = false;
+        xmasLightsBGlow.rows = ICON_LIGHTS_GLOW;
+        xmasLightsBGlow.shadow = false;
+        xmasLightsCSnow.rows = ICON_LIGHTS_SNOW;
+        xmasLightsCSnow.shadow = false;
+        xmasLightsCIce.rows = ICON_LIGHTS_ICE;
+        xmasLightsCIce.shadow = false;
+        xmasLightsCPine.rows = ICON_LIGHTS_PINE;
+        xmasLightsCPine.shadow = false;
+        xmasLightsCGlow.rows = ICON_LIGHTS_GLOW;
+        xmasLightsCGlow.shadow = false;
+        xmasLightsDSnow.rows = ICON_LIGHTS_SNOW;
+        xmasLightsDSnow.shadow = false;
+        xmasLightsDIce.rows = ICON_LIGHTS_ICE;
+        xmasLightsDIce.shadow = false;
+        xmasLightsDPine.rows = ICON_LIGHTS_PINE;
+        xmasLightsDPine.shadow = false;
+        xmasLightsDGlow.rows = ICON_LIGHTS_GLOW;
+        xmasLightsDGlow.shadow = false;
+        xmasHatSnow.rows = ICON_HAT_SNOW;
+        xmasHatSnow.shadow = false;
+        xmasHatIce.rows = ICON_HAT_ICE;
+        xmasHatIce.shadow = false;
+        xmasHatSanta.rows = ICON_HAT_SANTA;
+        xmasHatSanta.shadow = false;
+        xmasHollySanta.rows = ICON_HOLLY_SANTA;
+        xmasHollySanta.shadow = false;
+        xmasHollyPine.rows = ICON_HOLLY_PINE;
+        xmasHollyPine.shadow = false;
+        xmasHollyGlow.rows = ICON_HOLLY_GLOW;
+        xmasHollyGlow.shadow = false;
+        xmasTreeASanta.rows = ICON_TREE_SANTA;
+        xmasTreeASanta.shadow = false;
+        xmasTreeAPine.rows = ICON_TREE_PINE;
+        xmasTreeAPine.shadow = false;
+        xmasTreeAGlow.rows = ICON_TREE_GLOW;
+        xmasTreeAGlow.shadow = false;
+        xmasGiftASanta.rows = ICON_GIFTRED_SANTA;
+        xmasGiftASanta.shadow = false;
+        xmasGiftAGlow.rows = ICON_GIFTRED_GLOW;
+        xmasGiftAGlow.shadow = false;
+        xmasGiftBSnow.rows = ICON_GIFTGREEN_SNOW;
+        xmasGiftBSnow.shadow = false;
+        xmasGiftBPine.rows = ICON_GIFTGREEN_PINE;
+        xmasGiftBPine.shadow = false;
+        xmasCaneASnow.rows = ICON_CANE_SNOW;
+        xmasCaneASnow.shadow = false;
+        xmasCaneASanta.rows = ICON_CANE_SANTA;
+        xmasCaneASanta.shadow = false;
+        xmasSnowmanSnow.rows = ICON_SNOWMAN_SNOW;
+        xmasSnowmanSnow.shadow = false;
+        xmasSnowmanSanta.rows = ICON_SNOWMAN_SANTA;
+        xmasSnowmanSanta.shadow = false;
+        xmasSnowmanGlow.rows = ICON_SNOWMAN_GLOW;
+        xmasSnowmanGlow.shadow = false;
+        xmasCaneBSnow.rows = ICON_CANE_SNOW;
+        xmasCaneBSnow.shadow = false;
+        xmasCaneBSanta.rows = ICON_CANE_SANTA;
+        xmasCaneBSanta.shadow = false;
+        xmasGiftCSnow.rows = ICON_GIFTGREEN_SNOW;
+        xmasGiftCSnow.shadow = false;
+        xmasGiftCPine.rows = ICON_GIFTGREEN_PINE;
+        xmasGiftCPine.shadow = false;
+        xmasGiftDSanta.rows = ICON_GIFTRED_SANTA;
+        xmasGiftDSanta.shadow = false;
+        xmasGiftDGlow.rows = ICON_GIFTRED_GLOW;
+        xmasGiftDGlow.shadow = false;
+        xmasTreeBSanta.rows = ICON_TREE_SANTA;
+        xmasTreeBSanta.shadow = false;
+        xmasTreeBPine.rows = ICON_TREE_PINE;
+        xmasTreeBPine.shadow = false;
+        xmasTreeBGlow.rows = ICON_TREE_GLOW;
+        xmasTreeBGlow.shadow = false;
+        xmasTreeCSanta.rows = ICON_TREE_SANTA;
+        xmasTreeCSanta.shadow = false;
+        xmasTreeCPine.rows = ICON_TREE_PINE;
+        xmasTreeCPine.shadow = false;
+        xmasTreeCGlow.rows = ICON_TREE_GLOW;
+        xmasTreeCGlow.shadow = false;
+        spidermanStrandASilk.rows = ICON_SPIDERMAN_STRAND_SILK;
+        spidermanStrandASilk.shadow = false;
+        spidermanStrandBSilk.rows = ICON_SPIDERMAN_STRAND_SILK;
+        spidermanStrandBSilk.shadow = false;
+        spidermanStrandCSilk.rows = ICON_SPIDERMAN_STRAND_SILK;
+        spidermanStrandCSilk.shadow = false;
+        spidermanStrandDSilk.rows = ICON_SPIDERMAN_STRAND_SILK;
+        spidermanStrandDSilk.shadow = false;
+        spidermanMaskSilk.rows = ICON_SPIDERMAN_MASK_SILK;
+        spidermanMaskSilk.shadow = false;
+        spidermanMaskSpiderRed.rows = ICON_SPIDERMAN_MASK_SPIDERRED;
+        spidermanMaskSpiderRed.shadow = false;
+        spidermanMaskSpiderLine.rows = ICON_SPIDERMAN_MASK_SPIDERLINE;
+        spidermanMaskSpiderLine.shadow = false;
+        spidermanMaskSpiderDark.rows = ICON_SPIDERMAN_MASK_SPIDERDARK;
+        spidermanMaskSpiderDark.shadow = false;
+        spidermanEmblemSpiderRed.rows = ICON_SPIDERMAN_EMBLEM_SPIDERRED;
+        spidermanEmblemSpiderRed.shadow = false;
+        spidermanEmblemSpiderDark.rows = ICON_SPIDERMAN_EMBLEM_SPIDERDARK;
+        spidermanEmblemSpiderDark.shadow = false;
+        spidermanCityACity.rows = ICON_SPIDERMAN_CITYA_CITY;
+        spidermanCityACity.shadow = false;
+        spidermanCityACityLight.rows = ICON_SPIDERMAN_CITYA_CITYLIGHT;
+        spidermanCityACityLight.shadow = false;
+        spidermanCityBCity.rows = ICON_SPIDERMAN_CITYA_CITY;
+        spidermanCityBCity.shadow = false;
+        spidermanCityBCityLight.rows = ICON_SPIDERMAN_CITYA_CITYLIGHT;
+        spidermanCityBCityLight.shadow = false;
+        spidermanBombACity.rows = ICON_SPIDERMAN_BOMB_CITY;
+        spidermanBombACity.shadow = false;
+        spidermanBombACityLight.rows = ICON_SPIDERMAN_BOMB_CITYLIGHT;
+        spidermanBombACityLight.shadow = false;
+        spidermanBombAPumpkin.rows = ICON_SPIDERMAN_BOMB_PUMPKIN;
+        spidermanBombAPumpkin.shadow = false;
+        spidermanCameraSilk.rows = ICON_SPIDERMAN_CAMERA_SILK;
+        spidermanCameraSilk.shadow = false;
+        spidermanCameraSpiderDark.rows = ICON_SPIDERMAN_CAMERA_SPIDERDARK;
+        spidermanCameraSpiderDark.shadow = false;
+        spidermanCameraSpiderBlue.rows = ICON_SPIDERMAN_CAMERA_SPIDERBLUE;
+        spidermanCameraSpiderBlue.shadow = false;
+        spidermanCameraCity.rows = ICON_SPIDERMAN_CAMERA_CITY;
+        spidermanCameraCity.shadow = false;
+        spidermanCameraCityLight.rows = ICON_SPIDERMAN_CAMERA_CITYLIGHT;
+        spidermanCameraCityLight.shadow = false;
+        spidermanBombBCity.rows = ICON_SPIDERMAN_BOMB_CITY;
+        spidermanBombBCity.shadow = false;
+        spidermanBombBCityLight.rows = ICON_SPIDERMAN_BOMB_CITYLIGHT;
+        spidermanBombBCityLight.shadow = false;
+        spidermanBombBPumpkin.rows = ICON_SPIDERMAN_BOMB_PUMPKIN;
+        spidermanBombBPumpkin.shadow = false;
+        spidermanCityCCity.rows = ICON_SPIDERMAN_CITYA_CITY;
+        spidermanCityCCity.shadow = false;
+        spidermanCityCCityLight.rows = ICON_SPIDERMAN_CITYA_CITYLIGHT;
+        spidermanCityCCityLight.shadow = false;
+        spidermanCityDCity.rows = ICON_SPIDERMAN_CITYA_CITY;
+        spidermanCityDCity.shadow = false;
+        spidermanCityDCityLight.rows = ICON_SPIDERMAN_CITYA_CITYLIGHT;
+        spidermanCityDCityLight.shadow = false;
+        doomsdayHemADoomCloak.rows = ICON_DOOMSDAY_HEM_DOOMCLOAK;
+        doomsdayHemADoomCloak.shadow = false;
+        doomsdayHemBDoomCloak.rows = ICON_DOOMSDAY_HEM_DOOMCLOAK;
+        doomsdayHemBDoomCloak.shadow = false;
+        doomsdayHemCDoomCloak.rows = ICON_DOOMSDAY_HEM_DOOMCLOAK;
+        doomsdayHemCDoomCloak.shadow = false;
+        doomsdayHemDDoomCloak.rows = ICON_DOOMSDAY_HEM_DOOMCLOAK;
+        doomsdayHemDDoomCloak.shadow = false;
+        doomsdayMaskDoomSteel.rows = ICON_DOOMSDAY_MASK_DOOMSTEEL;
+        doomsdayMaskDoomSteel.shadow = false;
+        doomsdayMaskDoomIron.rows = ICON_DOOMSDAY_MASK_DOOMIRON;
+        doomsdayMaskDoomIron.shadow = false;
+        doomsdayMaskDoomGlow.rows = ICON_DOOMSDAY_MASK_DOOMGLOW;
+        doomsdayMaskDoomGlow.shadow = false;
+        doomsdayMaskDoomCloak.rows = ICON_DOOMSDAY_MASK_DOOMCLOAK;
+        doomsdayMaskDoomCloak.shadow = false;
+        doomsdayMaskDoomGold.rows = ICON_DOOMSDAY_MASK_DOOMGOLD;
+        doomsdayMaskDoomGold.shadow = false;
+        doomsdayClaspDoomIron.rows = ICON_DOOMSDAY_CLASP_DOOMIRON;
+        doomsdayClaspDoomIron.shadow = false;
+        doomsdayClaspDoomGlow.rows = ICON_DOOMSDAY_CLASP_DOOMGLOW;
+        doomsdayClaspDoomGlow.shadow = false;
+        doomsdayClaspDoomGold.rows = ICON_DOOMSDAY_CLASP_DOOMGOLD;
+        doomsdayClaspDoomGold.shadow = false;
+        doomsdayCastleADoomIron.rows = ICON_DOOMSDAY_CASTLE_DOOMIRON;
+        doomsdayCastleADoomIron.shadow = false;
+        doomsdayCastleADoomGlow.rows = ICON_DOOMSDAY_CASTLE_DOOMGLOW;
+        doomsdayCastleADoomGlow.shadow = false;
+        doomsdayFireADoomGlow.rows = ICON_DOOMSDAY_BRAZIER_DOOMGLOW;
+        doomsdayFireADoomGlow.shadow = false;
+        doomsdayFireADoomGold.rows = ICON_DOOMSDAY_BRAZIER_DOOMGOLD;
+        doomsdayFireADoomGold.shadow = false;
+        doomsdayClockDoomSteel.rows = ICON_DOOMSDAY_CLOCK_DOOMSTEEL;
+        doomsdayClockDoomSteel.shadow = false;
+        doomsdayClockDoomIron.rows = ICON_DOOMSDAY_CLOCK_DOOMIRON;
+        doomsdayClockDoomIron.shadow = false;
+        doomsdayClockDoomGold.rows = ICON_DOOMSDAY_CLOCK_DOOMGOLD;
+        doomsdayClockDoomGold.shadow = false;
+        doomsdayFireBDoomGlow.rows = ICON_DOOMSDAY_BRAZIER_DOOMGLOW;
+        doomsdayFireBDoomGlow.shadow = false;
+        doomsdayFireBDoomGold.rows = ICON_DOOMSDAY_BRAZIER_DOOMGOLD;
+        doomsdayFireBDoomGold.shadow = false;
+        doomsdayFireCDoomGlow.rows = ICON_DOOMSDAY_BRAZIER_DOOMGLOW;
+        doomsdayFireCDoomGlow.shadow = false;
+        doomsdayFireCDoomGold.rows = ICON_DOOMSDAY_BRAZIER_DOOMGOLD;
+        doomsdayFireCDoomGold.shadow = false;
+        doomsdayFireDDoomGlow.rows = ICON_DOOMSDAY_BRAZIER_DOOMGLOW;
+        doomsdayFireDDoomGlow.shadow = false;
+        doomsdayFireDDoomGold.rows = ICON_DOOMSDAY_BRAZIER_DOOMGOLD;
+        doomsdayFireDDoomGold.shadow = false;
+        doomsdayCastleBDoomIron.rows = ICON_DOOMSDAY_CASTLE_DOOMIRON;
+        doomsdayCastleBDoomIron.shadow = false;
+        doomsdayCastleBDoomGlow.rows = ICON_DOOMSDAY_CASTLE_DOOMGLOW;
+        doomsdayCastleBDoomGlow.shadow = false;
+        starkCircuitAArc.rows = ICON_STARK_CIRCUIT_ARC;
+        starkCircuitAArc.shadow = false;
+        starkCircuitAArcCore.rows = ICON_STARK_CIRCUIT_ARCCORE;
+        starkCircuitAArcCore.shadow = false;
+        starkCircuitBArc.rows = ICON_STARK_CIRCUIT_ARC;
+        starkCircuitBArc.shadow = false;
+        starkCircuitBArcCore.rows = ICON_STARK_CIRCUIT_ARCCORE;
+        starkCircuitBArcCore.shadow = false;
+        starkCircuitCArc.rows = ICON_STARK_CIRCUIT_ARC;
+        starkCircuitCArc.shadow = false;
+        starkCircuitCArcCore.rows = ICON_STARK_CIRCUIT_ARCCORE;
+        starkCircuitCArcCore.shadow = false;
+        starkCircuitDArc.rows = ICON_STARK_CIRCUIT_ARC;
+        starkCircuitDArc.shadow = false;
+        starkCircuitDArcCore.rows = ICON_STARK_CIRCUIT_ARCCORE;
+        starkCircuitDArcCore.shadow = false;
+        starkHelmetStarkRed.rows = ICON_STARK_HELMET_STARKRED;
+        starkHelmetStarkRed.shadow = false;
+        starkHelmetStarkGold.rows = ICON_STARK_HELMET_STARKGOLD;
+        starkHelmetStarkGold.shadow = false;
+        starkHelmetArcCore.rows = ICON_STARK_HELMET_ARCCORE;
+        starkHelmetArcCore.shadow = false;
+        starkHelmetStarkDark.rows = ICON_STARK_HELMET_STARKDARK;
+        starkHelmetStarkDark.shadow = false;
+        starkHelmetStarkShade.rows = ICON_STARK_HELMET_STARKSHADE;
+        starkHelmetStarkShade.shadow = false;
+        starkReactorArc.rows = ICON_STARK_REACTOR_ARC;
+        starkReactorArc.shadow = false;
+        starkReactorArcCore.rows = ICON_STARK_REACTOR_ARCCORE;
+        starkReactorArcCore.shadow = false;
+        starkReactorStarkSteel.rows = ICON_STARK_REACTOR_STARKSTEEL;
+        starkReactorStarkSteel.shadow = false;
+        starkRobotAStarkGold.rows = ICON_STARK_ROBOT_STARKGOLD;
+        starkRobotAStarkGold.shadow = false;
+        starkRobotAStarkSteel.rows = ICON_STARK_ROBOT_STARKSTEEL;
+        starkRobotAStarkSteel.shadow = false;
+        starkCellAArc.rows = ICON_STARK_CELL_ARC;
+        starkCellAArc.shadow = false;
+        starkCellAArcCore.rows = ICON_STARK_CELL_ARCCORE;
+        starkCellAArcCore.shadow = false;
+        starkCellAStarkSteel.rows = ICON_STARK_CELL_STARKSTEEL;
+        starkCellAStarkSteel.shadow = false;
+        starkCellBArc.rows = ICON_STARK_CELL_ARC;
+        starkCellBArc.shadow = false;
+        starkCellBArcCore.rows = ICON_STARK_CELL_ARCCORE;
+        starkCellBArcCore.shadow = false;
+        starkCellBStarkSteel.rows = ICON_STARK_CELL_STARKSTEEL;
+        starkCellBStarkSteel.shadow = false;
+        starkGauntletAStarkRed.rows = ICON_STARK_GAUNTLET_STARKRED;
+        starkGauntletAStarkRed.shadow = false;
+        starkGauntletAStarkGold.rows = ICON_STARK_GAUNTLET_STARKGOLD;
+        starkGauntletAStarkGold.shadow = false;
+        starkGauntletAArc.rows = ICON_STARK_GAUNTLET_ARC;
+        starkGauntletAArc.shadow = false;
+        starkGauntletAArcCore.rows = ICON_STARK_GAUNTLET_ARCCORE;
+        starkGauntletAArcCore.shadow = false;
+        starkTowerArc.rows = ICON_STARK_TOWER_ARC;
+        starkTowerArc.shadow = false;
+        starkTowerStarkSteel.rows = ICON_STARK_TOWER_STARKSTEEL;
+        starkTowerStarkSteel.shadow = false;
+        starkGauntletBStarkRed.rows = ICON_STARK_GAUNTLET_STARKRED;
+        starkGauntletBStarkRed.shadow = false;
+        starkGauntletBStarkGold.rows = ICON_STARK_GAUNTLET_STARKGOLD;
+        starkGauntletBStarkGold.shadow = false;
+        starkGauntletBArc.rows = ICON_STARK_GAUNTLET_ARC;
+        starkGauntletBArc.shadow = false;
+        starkGauntletBArcCore.rows = ICON_STARK_GAUNTLET_ARCCORE;
+        starkGauntletBArcCore.shadow = false;
+        starkCellCArc.rows = ICON_STARK_CELL_ARC;
+        starkCellCArc.shadow = false;
+        starkCellCArcCore.rows = ICON_STARK_CELL_ARCCORE;
+        starkCellCArcCore.shadow = false;
+        starkCellCStarkSteel.rows = ICON_STARK_CELL_STARKSTEEL;
+        starkCellCStarkSteel.shadow = false;
+        starkCellDArc.rows = ICON_STARK_CELL_ARC;
+        starkCellDArc.shadow = false;
+        starkCellDArcCore.rows = ICON_STARK_CELL_ARCCORE;
+        starkCellDArcCore.shadow = false;
+        starkCellDStarkSteel.rows = ICON_STARK_CELL_STARKSTEEL;
+        starkCellDStarkSteel.shadow = false;
+        starkRobotBStarkGold.rows = ICON_STARK_ROBOT_STARKGOLD;
+        starkRobotBStarkGold.shadow = false;
+        starkRobotBStarkSteel.rows = ICON_STARK_ROBOT_STARKSTEEL;
+        starkRobotBStarkSteel.shadow = false;
         layer(
             "main",
             Kind.ALWAYS,
@@ -123,6 +822,24 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
             found,
             done,
             preview,
+            starkCornerAArc,
+            starkCornerBArc,
+            starkCornerCArc,
+            starkCornerDArc,
+            starkTargetArc,
+            starkTargetArcCore,
+            doomsdaySparkADoomGlow,
+            doomsdayEmberADoomGlow,
+            doomsdayEmberBDoomGlow,
+            doomsdaySparkBDoomGlow,
+            spidermanWebAWeb,
+            spidermanWebBWeb,
+            spidermanHangerWeb,
+            spidermanHangerSpiderRed,
+            xmasFlakeASnow,
+            xmasFlakeBIce,
+            xmasFlakeCIce,
+            xmasFlakeDSnow,
             heroName,
             skinPrev,
             skinName,
@@ -135,7 +852,175 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
             sideVillain,
             bind,
             cancel,
-            apply);
+            apply,
+            xmasSnowTop,
+            xmasSnowTopA,
+            xmasSnowTopB,
+            xmasSnowTopC,
+            xmasLightsASnow,
+            xmasLightsAIce,
+            xmasLightsAPine,
+            xmasLightsAGlow,
+            xmasLightsBSnow,
+            xmasLightsBIce,
+            xmasLightsBPine,
+            xmasLightsBGlow,
+            xmasLightsCSnow,
+            xmasLightsCIce,
+            xmasLightsCPine,
+            xmasLightsCGlow,
+            xmasLightsDSnow,
+            xmasLightsDIce,
+            xmasLightsDPine,
+            xmasLightsDGlow,
+            xmasHatSnow,
+            xmasHatIce,
+            xmasHatSanta,
+            xmasHollySanta,
+            xmasHollyPine,
+            xmasHollyGlow,
+            xmasTreeASanta,
+            xmasTreeAPine,
+            xmasTreeAGlow,
+            xmasGiftASanta,
+            xmasGiftAGlow,
+            xmasGiftBSnow,
+            xmasGiftBPine,
+            xmasCaneASnow,
+            xmasCaneASanta,
+            xmasSnowmanSnow,
+            xmasSnowmanSanta,
+            xmasSnowmanGlow,
+            xmasCaneBSnow,
+            xmasCaneBSanta,
+            xmasGiftCSnow,
+            xmasGiftCPine,
+            xmasGiftDSanta,
+            xmasGiftDGlow,
+            xmasTreeBSanta,
+            xmasTreeBPine,
+            xmasTreeBGlow,
+            xmasTreeCSanta,
+            xmasTreeCPine,
+            xmasTreeCGlow,
+            xmasGroundLow,
+            xmasGround,
+            xmasGroundA,
+            xmasGroundB,
+            xmasGroundC,
+            spidermanTrimBlue,
+            spidermanStrandASilk,
+            spidermanStrandBSilk,
+            spidermanStrandCSilk,
+            spidermanStrandDSilk,
+            spidermanMaskSilk,
+            spidermanMaskSpiderRed,
+            spidermanMaskSpiderLine,
+            spidermanMaskSpiderDark,
+            spidermanEmblemSpiderRed,
+            spidermanEmblemSpiderDark,
+            spidermanBaseRed,
+            spidermanBaseBlue,
+            spidermanCityACity,
+            spidermanCityACityLight,
+            spidermanCityBCity,
+            spidermanCityBCityLight,
+            spidermanBombACity,
+            spidermanBombACityLight,
+            spidermanBombAPumpkin,
+            spidermanCameraSilk,
+            spidermanCameraSpiderDark,
+            spidermanCameraSpiderBlue,
+            spidermanCameraCity,
+            spidermanCameraCityLight,
+            spidermanBombBCity,
+            spidermanBombBCityLight,
+            spidermanBombBPumpkin,
+            spidermanCityCCity,
+            spidermanCityCCityLight,
+            spidermanCityDCity,
+            spidermanCityDCityLight,
+            doomsdayTrimIron,
+            doomsdayTrimGold,
+            doomsdayHemADoomCloak,
+            doomsdayHemBDoomCloak,
+            doomsdayHemCDoomCloak,
+            doomsdayHemDDoomCloak,
+            doomsdayMaskDoomSteel,
+            doomsdayMaskDoomIron,
+            doomsdayMaskDoomGlow,
+            doomsdayMaskDoomCloak,
+            doomsdayMaskDoomGold,
+            doomsdayClaspDoomIron,
+            doomsdayClaspDoomGlow,
+            doomsdayClaspDoomGold,
+            doomsdayBaseGold,
+            doomsdayBaseIron,
+            doomsdayCastleADoomIron,
+            doomsdayCastleADoomGlow,
+            doomsdayFireADoomGlow,
+            doomsdayFireADoomGold,
+            doomsdayClockDoomSteel,
+            doomsdayClockDoomIron,
+            doomsdayClockDoomGold,
+            doomsdayFireBDoomGlow,
+            doomsdayFireBDoomGold,
+            doomsdayFireCDoomGlow,
+            doomsdayFireCDoomGold,
+            doomsdayFireDDoomGlow,
+            doomsdayFireDDoomGold,
+            doomsdayCastleBDoomIron,
+            doomsdayCastleBDoomGlow,
+            starkTrimRed,
+            starkTrimGoldA,
+            starkTrimGoldB,
+            starkTrimGoldC,
+            starkTrimGoldD,
+            starkCircuitAArc,
+            starkCircuitAArcCore,
+            starkCircuitBArc,
+            starkCircuitBArcCore,
+            starkCircuitCArc,
+            starkCircuitCArcCore,
+            starkCircuitDArc,
+            starkCircuitDArcCore,
+            starkHelmetStarkRed,
+            starkHelmetStarkGold,
+            starkHelmetArcCore,
+            starkHelmetStarkDark,
+            starkHelmetStarkShade,
+            starkReactorArc,
+            starkReactorArcCore,
+            starkReactorStarkSteel,
+            starkBaseRed,
+            starkBaseGold,
+            starkBaseArc,
+            starkRobotAStarkGold,
+            starkRobotAStarkSteel,
+            starkCellAArc,
+            starkCellAArcCore,
+            starkCellAStarkSteel,
+            starkCellBArc,
+            starkCellBArcCore,
+            starkCellBStarkSteel,
+            starkGauntletAStarkRed,
+            starkGauntletAStarkGold,
+            starkGauntletAArc,
+            starkGauntletAArcCore,
+            starkTowerArc,
+            starkTowerStarkSteel,
+            starkGauntletBStarkRed,
+            starkGauntletBStarkGold,
+            starkGauntletBArc,
+            starkGauntletBArcCore,
+            starkCellCArc,
+            starkCellCArcCore,
+            starkCellCStarkSteel,
+            starkCellDArc,
+            starkCellDArcCore,
+            starkCellDStarkSteel,
+            starkRobotBStarkGold,
+            starkRobotBStarkSteel);
         paint();
     }
 
@@ -170,6 +1055,24 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
         done.color = c[20];
         done.flat(c[6], c[11], 0, 0, 0);
         preview.box(c[3], c[2], c[3], 0, 0, false);
+        starkCornerAArc.color = c[56];
+        starkCornerBArc.color = c[56];
+        starkCornerCArc.color = c[56];
+        starkCornerDArc.color = c[56];
+        starkTargetArc.color = c[56];
+        starkTargetArcCore.color = c[57];
+        doomsdaySparkADoomGlow.color = c[51];
+        doomsdayEmberADoomGlow.color = c[51];
+        doomsdayEmberBDoomGlow.color = c[51];
+        doomsdaySparkBDoomGlow.color = c[51];
+        spidermanWebAWeb.color = c[41];
+        spidermanWebBWeb.color = c[41];
+        spidermanHangerWeb.color = c[41];
+        spidermanHangerSpiderRed.color = c[42];
+        xmasFlakeASnow.color = c[35];
+        xmasFlakeBIce.color = c[36];
+        xmasFlakeCIce.color = c[36];
+        xmasFlakeDSnow.color = c[35];
         heroName.color = c[11];
         skinPrev.box(c[4], c[4], c[3], c[5], 0, false);
         skinPrev.color = c[20];
@@ -203,6 +1106,174 @@ public abstract class HeroConfiguratorMenuLayout extends MenuScreen {
         apply.box(c[31], c[9], c[27], c[8], 0, true);
         apply.color = c[32];
         apply.flat(c[8], c[11], 0, 0, 0);
+        xmasSnowTop.box(c[35], c[35], 0, 0, 0, false);
+        xmasSnowTopA.box(c[35], c[35], 0, 0, 0, false);
+        xmasSnowTopB.box(c[35], c[35], 0, 0, 0, false);
+        xmasSnowTopC.box(c[35], c[35], 0, 0, 0, false);
+        xmasLightsASnow.color = c[35];
+        xmasLightsAIce.color = c[36];
+        xmasLightsAPine.color = c[38];
+        xmasLightsAGlow.color = c[39];
+        xmasLightsBSnow.color = c[35];
+        xmasLightsBIce.color = c[36];
+        xmasLightsBPine.color = c[38];
+        xmasLightsBGlow.color = c[39];
+        xmasLightsCSnow.color = c[35];
+        xmasLightsCIce.color = c[36];
+        xmasLightsCPine.color = c[38];
+        xmasLightsCGlow.color = c[39];
+        xmasLightsDSnow.color = c[35];
+        xmasLightsDIce.color = c[36];
+        xmasLightsDPine.color = c[38];
+        xmasLightsDGlow.color = c[39];
+        xmasHatSnow.color = c[35];
+        xmasHatIce.color = c[36];
+        xmasHatSanta.color = c[37];
+        xmasHollySanta.color = c[37];
+        xmasHollyPine.color = c[38];
+        xmasHollyGlow.color = c[39];
+        xmasTreeASanta.color = c[37];
+        xmasTreeAPine.color = c[38];
+        xmasTreeAGlow.color = c[39];
+        xmasGiftASanta.color = c[37];
+        xmasGiftAGlow.color = c[39];
+        xmasGiftBSnow.color = c[35];
+        xmasGiftBPine.color = c[38];
+        xmasCaneASnow.color = c[35];
+        xmasCaneASanta.color = c[37];
+        xmasSnowmanSnow.color = c[35];
+        xmasSnowmanSanta.color = c[37];
+        xmasSnowmanGlow.color = c[39];
+        xmasCaneBSnow.color = c[35];
+        xmasCaneBSanta.color = c[37];
+        xmasGiftCSnow.color = c[35];
+        xmasGiftCPine.color = c[38];
+        xmasGiftDSanta.color = c[37];
+        xmasGiftDGlow.color = c[39];
+        xmasTreeBSanta.color = c[37];
+        xmasTreeBPine.color = c[38];
+        xmasTreeBGlow.color = c[39];
+        xmasTreeCSanta.color = c[37];
+        xmasTreeCPine.color = c[38];
+        xmasTreeCGlow.color = c[39];
+        xmasGroundLow.box(c[36], c[36], 0, 0, 0, false);
+        xmasGround.box(c[35], c[35], 0, 0, 0, false);
+        xmasGroundA.box(c[35], c[35], 0, 0, 0, false);
+        xmasGroundB.box(c[35], c[35], 0, 0, 0, false);
+        xmasGroundC.box(c[35], c[35], 0, 0, 0, false);
+        spidermanTrimBlue.box(c[45], c[45], 0, 0, 0, false);
+        spidermanStrandASilk.color = c[40];
+        spidermanStrandBSilk.color = c[40];
+        spidermanStrandCSilk.color = c[40];
+        spidermanStrandDSilk.color = c[40];
+        spidermanMaskSilk.color = c[40];
+        spidermanMaskSpiderRed.color = c[42];
+        spidermanMaskSpiderLine.color = c[43];
+        spidermanMaskSpiderDark.color = c[44];
+        spidermanEmblemSpiderRed.color = c[42];
+        spidermanEmblemSpiderDark.color = c[44];
+        spidermanBaseRed.box(c[42], c[42], 0, 0, 0, false);
+        spidermanBaseBlue.box(c[45], c[45], 0, 0, 0, false);
+        spidermanCityACity.color = c[46];
+        spidermanCityACityLight.color = c[47];
+        spidermanCityBCity.color = c[46];
+        spidermanCityBCityLight.color = c[47];
+        spidermanBombACity.color = c[46];
+        spidermanBombACityLight.color = c[47];
+        spidermanBombAPumpkin.color = c[48];
+        spidermanCameraSilk.color = c[40];
+        spidermanCameraSpiderDark.color = c[44];
+        spidermanCameraSpiderBlue.color = c[45];
+        spidermanCameraCity.color = c[46];
+        spidermanCameraCityLight.color = c[47];
+        spidermanBombBCity.color = c[46];
+        spidermanBombBCityLight.color = c[47];
+        spidermanBombBPumpkin.color = c[48];
+        spidermanCityCCity.color = c[46];
+        spidermanCityCCityLight.color = c[47];
+        spidermanCityDCity.color = c[46];
+        spidermanCityDCityLight.color = c[47];
+        doomsdayTrimIron.box(c[50], c[50], 0, 0, 0, false);
+        doomsdayTrimGold.box(c[53], c[53], 0, 0, 0, false);
+        doomsdayHemADoomCloak.color = c[52];
+        doomsdayHemBDoomCloak.color = c[52];
+        doomsdayHemCDoomCloak.color = c[52];
+        doomsdayHemDDoomCloak.color = c[52];
+        doomsdayMaskDoomSteel.color = c[49];
+        doomsdayMaskDoomIron.color = c[50];
+        doomsdayMaskDoomGlow.color = c[51];
+        doomsdayMaskDoomCloak.color = c[52];
+        doomsdayMaskDoomGold.color = c[53];
+        doomsdayClaspDoomIron.color = c[50];
+        doomsdayClaspDoomGlow.color = c[51];
+        doomsdayClaspDoomGold.color = c[53];
+        doomsdayBaseGold.box(c[53], c[53], 0, 0, 0, false);
+        doomsdayBaseIron.box(c[50], c[50], 0, 0, 0, false);
+        doomsdayCastleADoomIron.color = c[50];
+        doomsdayCastleADoomGlow.color = c[51];
+        doomsdayFireADoomGlow.color = c[51];
+        doomsdayFireADoomGold.color = c[53];
+        doomsdayClockDoomSteel.color = c[49];
+        doomsdayClockDoomIron.color = c[50];
+        doomsdayClockDoomGold.color = c[53];
+        doomsdayFireBDoomGlow.color = c[51];
+        doomsdayFireBDoomGold.color = c[53];
+        doomsdayFireCDoomGlow.color = c[51];
+        doomsdayFireCDoomGold.color = c[53];
+        doomsdayFireDDoomGlow.color = c[51];
+        doomsdayFireDDoomGold.color = c[53];
+        doomsdayCastleBDoomIron.color = c[50];
+        doomsdayCastleBDoomGlow.color = c[51];
+        starkTrimRed.box(c[54], c[54], 0, 0, 0, false);
+        starkTrimGoldA.box(c[55], c[55], 0, 0, 0, false);
+        starkTrimGoldB.box(c[55], c[55], 0, 0, 0, false);
+        starkTrimGoldC.box(c[55], c[55], 0, 0, 0, false);
+        starkTrimGoldD.box(c[55], c[55], 0, 0, 0, false);
+        starkCircuitAArc.color = c[56];
+        starkCircuitAArcCore.color = c[57];
+        starkCircuitBArc.color = c[56];
+        starkCircuitBArcCore.color = c[57];
+        starkCircuitCArc.color = c[56];
+        starkCircuitCArcCore.color = c[57];
+        starkCircuitDArc.color = c[56];
+        starkCircuitDArcCore.color = c[57];
+        starkHelmetStarkRed.color = c[54];
+        starkHelmetStarkGold.color = c[55];
+        starkHelmetArcCore.color = c[57];
+        starkHelmetStarkDark.color = c[59];
+        starkHelmetStarkShade.color = c[60];
+        starkReactorArc.color = c[56];
+        starkReactorArcCore.color = c[57];
+        starkReactorStarkSteel.color = c[58];
+        starkBaseRed.box(c[54], c[54], 0, 0, 0, false);
+        starkBaseGold.box(c[55], c[55], 0, 0, 0, false);
+        starkBaseArc.box(c[56], c[56], 0, 0, 0, false);
+        starkRobotAStarkGold.color = c[55];
+        starkRobotAStarkSteel.color = c[58];
+        starkCellAArc.color = c[56];
+        starkCellAArcCore.color = c[57];
+        starkCellAStarkSteel.color = c[58];
+        starkCellBArc.color = c[56];
+        starkCellBArcCore.color = c[57];
+        starkCellBStarkSteel.color = c[58];
+        starkGauntletAStarkRed.color = c[54];
+        starkGauntletAStarkGold.color = c[55];
+        starkGauntletAArc.color = c[56];
+        starkGauntletAArcCore.color = c[57];
+        starkTowerArc.color = c[56];
+        starkTowerStarkSteel.color = c[58];
+        starkGauntletBStarkRed.color = c[54];
+        starkGauntletBStarkGold.color = c[55];
+        starkGauntletBArc.color = c[56];
+        starkGauntletBArcCore.color = c[57];
+        starkCellCArc.color = c[56];
+        starkCellCArcCore.color = c[57];
+        starkCellCStarkSteel.color = c[58];
+        starkCellDArc.color = c[56];
+        starkCellDArcCore.color = c[57];
+        starkCellDStarkSteel.color = c[58];
+        starkRobotBStarkGold.color = c[55];
+        starkRobotBStarkSteel.color = c[58];
         backdrop(c[33], c[34]);
     }
 }

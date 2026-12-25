@@ -87,6 +87,7 @@ for suites in "$@"; do
     [ "$late" -gt 0 ] && echo "note: client $n fell behind $late time(s): $(grep "Can't keep up" "$log" | grep -oE '[0-9]+ms' | paste -sd' ' -)"
 done
 results=$(cat "$OUT"/client-*.log | grep -E '\[(gallery|selftest|rostertest|settingstest|airtest|webtest|dueltest|grouptest|sensetest|scenetest)\]')
-echo "$results" | grep -E ': FAIL|crashed' | sed 's/.*INFO\] \[fiskcompanions\]: //' && bad=1
+failed=$(echo "$results" | grep -E ': FAIL|crashed' | sed 's/.*INFO\] \[fiskcompanions\]: //')
+[ -n "$failed" ] && { echo "$failed"; bad=1; }
 echo "$(echo "$results" | grep -c ': PASS') passed, $(echo "$results" | grep -c ': FAIL') failed in $(($(date +%s) - started)) s (reports: $OUT)"
 exit $bad

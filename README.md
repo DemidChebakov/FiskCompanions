@@ -15,7 +15,7 @@ from Fisk's Heroes or from any heropack you have installed, and uses that suit's
 
 ![Characters wearing SecretHeroes suits](docs/images/heroes-secretheroes.png)
 
-> **Beta.** v0.2.1 is the current version (v0.1.0 was the first public one). See the [changelog](CHANGELOG.md). It has been tested in singleplayer; dedicated-server play is untested.
+> **Beta.** v0.4.0 is the current version (v0.1.0 was the first public one). See the [changelog](CHANGELOG.md). It has been tested in singleplayer; dedicated-server play is untested.
 
 ## Contents
 - [Download](#download)
@@ -32,7 +32,7 @@ from Fisk's Heroes or from any heropack you have installed, and uses that suit's
 ---
 
 ## Download
-Get `fiskcompanions-v0.2.1.jar` from the **[latest release](https://github.com/DemidChebakov/FiskCompanions/releases/latest)**.
+Get `fiskcompanions-v0.4.0.jar` from the **[latest release](https://github.com/DemidChebakov/FiskCompanions/releases/latest)**.
 
 ## Requirements
 | Thing | Version |
@@ -143,13 +143,14 @@ already in the world don't change. **Remove all** never drops suits.
 | **Hero / Villain max health** | 40 HP (20 hearts) | 10–400 | Max health of every hero (or villain) in the world. A wounded character keeps the same share of its health |
 
 Click **-** / **+** to change a value, or Shift-click for 5 steps at once. Characters already in the world update
-straight away.
+straight away, and squads use these values too. Only a character spawned with its own health (Spawn tab) keeps that health.
 
 These settings are saved with the world. In singleplayer you can always change them; on a server only operators can.
 
 **Appearance** (scroll down with the mouse wheel) changes the colors of the Hero Spawner and the Hero Configurator:
 **Modern** (default), **Minecraft** (the game's own buttons), **Avengers: Doomsday**, **Stark Industries**, **X-Men**,
-**Spider-Man** or **Invincible**. The theme is yours, not the world's: it is saved on your computer
+**Spider-Man**, **Invincible** or **Christmas**. Doomsday, Stark Industries,
+Spider-Man and Christmas also decorate the menu with small themed items. The theme is yours, not the world's: it is saved on your computer
 (`config/fiskcompanions-theme.txt`) and stays the same in every world and on every server.
 
 ### Change a character that's already there
@@ -162,6 +163,10 @@ Creative) can change a character.
 It uses the theme chosen on the Settings tab, here Spider-Man:
 
 ![Hero Configurator, Spider-Man theme](docs/images/configurator-theme.png)
+
+And Christmas:
+
+![Hero Configurator, Christmas theme](docs/images/configurator-christmas.png)
 
 ### Give orders
 | What | How |
@@ -274,7 +279,7 @@ the game log.
 - Transformations a heropack triggers **only** with its own scripted key (not Fisk's standard transformation) can't run
   on a mob. The character then stays in its untransformed look.
 - Ground smash damages and knocks back but doesn't break blocks.
-- A few heropack suits have scripts that only work on players (tested with 15 heropacks / 783 suits: one,
+- A few heropack suits have scripts that only work on players (tested with 16 heropacks / 806 suits: one,
   `sind:tony`). The character keeps its looks and fights, but that suit's own per-tick effects are switched off; the
   game log names the suit once instead of crashing.
 - Melee characters facing strong knockback powers (sonic scream, energy beams) may struggle to get close. That's the
@@ -293,6 +298,9 @@ reads the tag, so the jar name and the in-game version match it.
   and Captain America's shield.
 - **v0.2.1**: Nether and End fixes (no more getting stuck in walls, heroes really fight the Ender Dragon, powers
   rotate) and smooth flight (no take-off on every jump, no flickering pose).
+- **v0.3.0**: web swinging, settings for detection range and health, faster flight and better air fights.
+- **v0.4.0** (Holiday Update): new menus with 8 themes, a skin browser, calmer and smarter fights with new powers, and
+  suit drops.
 - Full list of changes: [CHANGELOG.md](CHANGELOG.md).
 - New features bump the minor number (`0.2.0`), fixes bump the patch (`0.1.1`).
 - **1.0.0** is planned once the mod has been tested on a dedicated server and the Hero Configurator has a crafting

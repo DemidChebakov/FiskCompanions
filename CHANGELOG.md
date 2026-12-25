@@ -3,12 +3,18 @@
 All notable changes to Fisk Companions. Versions follow [semantic versioning](https://semver.org); every version is
 a beta until 1.0.0. Downloads are on the [releases page](https://github.com/DemidChebakov/FiskCompanions/releases).
 
-## [Unreleased] - experimental
+## [0.4.0] - 2026-12-25
+The Holiday Update: new menus with themes, a skin browser, a new way of fighting and suit drops.
+
 ### Added
 - **New look for both menus.** The Hero Spawner and the Hero Configurator share one design, with the selected suit,
   side, count, health and Bind to me in view at once (the gear menu is gone).
 - **Themes:** Settings tab, Appearance: Modern, Minecraft, Avengers: Doomsday, Stark Industries, X-Men, Spider-Man,
-  Invincible. One theme for both menus, saved on your computer, so it stays when you change worlds.
+  Invincible, Christmas. One theme for both menus, saved on your computer, so it stays when you change worlds.
+- **Decorated themes:** Christmas (fairy lights, snow, a Santa hat, holly, trees, gifts, candy canes), Avengers: Doomsday
+  (Doom's mask and cloak, castles, green fire, a clock), Stark Industries (helmet, arc reactor, circuits, gauntlets) and
+  Spider-Man (mask, webs, a hanging spider, city skyline, camera, pumpkin bombs).
+- **Notes on the Settings tab** say who the character settings count for: everyone in the world, squads included.
 - **Skin browser:** Browse skins, under the preview of both menus, shows 834 bodies to wear under a suit in a 3 x 3
   grid, with groups and search. The skins come from the CustomNPCs mod.
 - **Long names** scroll slowly, in the hero list (selected or under the mouse) and under the preview.
@@ -22,7 +28,6 @@ a beta until 1.0.0. Downloads are on the [releases page](https://github.com/Demi
 - **Random hero / Random villain** now knows who is who. A built-in list of 241 characters (Fisk's own suits and 16
   heropacks) gives each a side: hero, villain or both. Every character is equally likely, however many suits it has,
   and gadgets (Infinity Stones, Omnitrix, backpacks) are never picked. Before, it picked any suit with a helmet.
-
 - **Fights** are calmer and less mechanical. A character does one thing at a time: it weighs what its suit can do at that
   moment, picks one of the best options, and needs a short pause afterwards. Punches come in combos of one to three.
   It avoids repeating itself and loses interest in attacks that do nothing (bullets against a bulletproof suit).
@@ -150,6 +155,7 @@ First public version.
 - Gadgets and weapons: web shooters, batarangs, grenades, Deadpool's guns and katana, Captain America's shield throw,
   Green Arrow's trick arrows.
 
+[0.4.0]: https://github.com/DemidChebakov/FiskCompanions/releases/tag/v0.4.0
 [0.3.0]: https://github.com/DemidChebakov/FiskCompanions/releases/tag/v0.3.0
 [0.2.1]: https://github.com/DemidChebakov/FiskCompanions/releases/tag/v0.2.1
 [0.2.0]: https://github.com/DemidChebakov/FiskCompanions/releases/tag/v0.2.0

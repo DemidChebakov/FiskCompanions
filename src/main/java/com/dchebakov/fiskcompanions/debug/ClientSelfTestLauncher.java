@@ -210,17 +210,38 @@ public class ClientSelfTestLauncher {
             int after = gui.settingsScrollForTest();
             check("mouse wheel scrolls the Settings tab", before == 0 && after > 0, before + " -> " + after);
         } else if (spawnerTicks == 31) {
-            String first = gui.getTheme();
-            while (!TEST_THEME.equals(gui.nextThemeForTest()) && !first.equals(gui.getTheme()));
+            chooseTheme(gui, "doomsday");
+            gui.showTab(GuiHeroSpawner.TAB_SPAWN);
+        } else if (spawnerTicks == 35) {
+            shot(mc, "fc-theme-doomsday.png");
+            gui.showTab(GuiHeroSpawner.TAB_SETTINGS);
+            chooseTheme(gui, "stark");
+            gui.showTab(GuiHeroSpawner.TAB_SPAWN);
+        } else if (spawnerTicks == 39) {
+            shot(mc, "fc-theme-stark.png");
+            gui.showTab(GuiHeroSpawner.TAB_SETTINGS);
+            chooseTheme(gui, "christmas");
+            gui.showTab(GuiHeroSpawner.TAB_SPAWN);
+        } else if (spawnerTicks == 43) {
+            shot(mc, "fc-theme-christmas.png");
+            gui.showTab(GuiHeroSpawner.TAB_SETTINGS);
+            chooseTheme(gui, TEST_THEME);
             MenuTheme.reload(); // from the file, as after a restart
             checkTheme(mc, "theme saved and shared by both menus");
-        } else if (spawnerTicks == 38) {
+        } else if (spawnerTicks == 50) {
             shot(mc, "fc-spawner-theme.png");
             gui.showTab(GuiHeroSpawner.TAB_SQUADS);
-        } else if (spawnerTicks == 43) {
+        } else if (spawnerTicks == 55) {
             gui.spawnSquadNamed("Avengers");
             spawnerTicks = -1;
         }
+    }
+
+    /** Clicks the theme selector until this theme shows, or until it has gone round once. */
+    private static void chooseTheme(GuiHeroSpawner gui, String id) {
+        String first = gui.getTheme();
+        while (!id.equals(gui.nextThemeForTest()) && !first.equals(gui.getTheme()));
+        check("theme " + id, id.equals(gui.getTheme()), gui.getTheme());
     }
 
     private static final String TEST_THEME = "spiderman";
